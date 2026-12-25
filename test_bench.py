@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace as Obj
 from unittest.mock import Mock, patch
-from bench import constrained_run, letter_ids, close_reasoning, answer_format
+from bench import constrained_run, letter_ids, close_reasoning, answer_format, prompt
 
 
 class Tokenizer:
@@ -50,7 +50,12 @@ class TestAnswer(unittest.TestCase):
             out = self.run_case("on",2)
             self.assertEqual((out["answer"],out["capped"],out["tokens"]), ("B",capped,3))
             prompts, params = self.llm.generate.call_args.args
-            self.assertEqual(prompts[0]["prompt_token_ids"].count(999),1)
+            self.assertEqual(prompts[0]["prompt_token_ids"],
+                             [12]+([40,41] if capped else [40])+[999]+
+                             self.tok.encode("\n\nThe final answer is \\boxed{"))
+            first = self.llm.generate.call_args_list[-2].args[1]
+            self.assertEqual((first["top_p"],first["top_k"],first["stop_token_ids"]),(.95,20,[999]))
+            self.assertEqual((params["frequency_penalty"],params["repetition_penalty"]),(0.,1.))
             self.assertEqual(params["max_tokens"],1)
             self.assertEqual(params["allowed_token_ids"],[65,66])
 
@@ -70,7 +75,7 @@ class TestAnswer(unittest.TestCase):
                 self.assertEqual((first["temperature"],first["presence_penalty"], first["seed"]),
                                  (1.,1.5,20261225))
                 prompts, params = self.llm.generate.call_args.args
-                expected = [12]+[t for t in original if t != 998]+[999]+self.tok.encode("\n\nAnswer: ")
+                expected = [12]+[t for t in original if t != 998]+[999]+self.tok.encode("\n\nThe final answer is \\boxed{")
                 self.assertEqual(prompts[0]["prompt_token_ids"], expected)
                 self.assertEqual(params["temperature"], 0.)
                 self.assertEqual(params["presence_penalty"], 0.)
@@ -80,23 +85,31 @@ class TestAnswer(unittest.TestCase):
         with self.assertRaises(ValueError):
             close_reasoning(result([40],"abort").outputs[0],999,998)
 
-    def test_space_joins_letter(self):
+    def test_boxed_prompt_and_encoding(self):
+        expected = "test\nA. x\nB. y\n\nReason carefully. Give one final answer in \\boxed{...}."
+        self.assertEqual(prompt(self.rows[0],"on"), expected)
+        self.assertNotIn("boxed", prompt(self.rows[0],"off"))
+        cue, choices, allowed = answer_format(self.tok,10,True)
+        self.assertEqual(self.tok.decode(cue), "\n\nThe final answer is \\boxed{")
+        self.assertEqual(choices,list("ABCDEFGHIJ"))
+        self.assertEqual(allowed,list(range(65,75)))
         class Merged(Tokenizer):
             def encode(self, text, add_special_tokens=False):
-                if text.endswith((" A"," B")):
-                    return super().encode(text[:-2])+[357 if text[-1]=="A" else 417]
+                if text.endswith("{A"):
+                    return super().encode(text[:-2])+[357]
                 return super().encode(text)
-            def decode(self, ids):
-                return "".join({357:" A",417:" B"}.get(i,chr(i)) for i in ids)
-        self.tok = Merged()
-        self.llm.generate.side_effect = [[result([40,999],"stop")],[result([417])]]
-        self.assertEqual(self.run_case("on", 50)["answer"],"B")
-        prompts, params = self.llm.generate.call_args.args
-        self.assertEqual(params["structured_outputs"].choice, [" A"," B"])
-        self.assertEqual(params["allowed_token_ids"], [357,417])
-        self.assertEqual(prompts[0]["prompt_token_ids"]+[417],
-                         [12,40,999]+self.tok.encode("\n\nAnswer: B"))
-        self.assertEqual(answer_format(self.tok,2,False),([],["A","B"],[65,66]))
+        with self.assertRaisesRegex(ValueError,"boundary"):
+            answer_format(Merged(),2,True)
+
+    def test_close_copy(self):
+        for ids, reason in [([11,22,77],"stop"),([11,22,88],"stop"),([11,22],"length")]:
+            original = ids.copy()
+            closed, _ = close_reasoning(result(ids,reason).outputs[0],77,88)
+            self.assertIsNot(closed, ids)
+            self.assertEqual(closed, [11,22,77])
+            self.assertEqual(ids, original)
+        with self.assertRaises(ValueError):
+            close_reasoning(result([77,77]).outputs[0],77,88)
 
     def test_mixed_choice_counts_preserve_order(self):
         self.rows = [dict(uuid=str(i), question="test", options=["x"]*n)

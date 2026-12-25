@@ -1,5 +1,6 @@
 """Fixed-work timing pilot. Decode prefixes are not answer attempts."""
-from bench import prompt, parse, letter_ids, response_archive
+from bench import prompt, letter_ids, response_archive
+from score import parse
 import time, json, hashlib
 from pathlib import Path
 

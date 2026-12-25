@@ -2,11 +2,15 @@ import json, time, sys, hashlib
 from pathlib import Path
 from contextlib import contextmanager
 import gzip
-from score import parse
+
+THINK_INSTRUCTION = r"Reason carefully. Give one final answer in \boxed{...}."
+ANSWER_CUE = "\n\n" + r"The final answer is \boxed{"
 
 def prompt(r, mode):
     opt = "\n".join(f"{chr(65+i)}. {v}" for i,v in enumerate(r["options"]))
-    return f"{r['question']}\n{opt}\n\nSelect the correct option. Respond with only the single uppercase letter of the correct option."
+    instruction = (THINK_INSTRUCTION if mode == "on" else
+                   "Select the correct option. Respond with only the single uppercase letter of the correct option.")
+    return f"{r['question']}\n{opt}\n\n{instruction}"
 
 def letter_ids(tokenizer, count):
     if not 2 <= count <= 10:
@@ -54,25 +58,20 @@ def answer_format(tok, count, thinking):
     if not thinking:
         return [], letters, bare
 
-    cue_text = "\n\nAnswer: "
-    encode = lambda text: tok.encode(text, add_special_tokens=False)
-    full = [encode(cue_text + letter) for letter in letters]
-    cue = encode(cue_text)
-    if any(ids != cue + [token] for ids, token in zip(full, bare)):
-        # Qwen joins the leading space to the letter (e.g. " A" is token 357).
-        cue = encode(cue_text[:-1])
-    choices = [tok.decode([ids[-1]]) for ids in full]
-    allowed = [ids[-1] for ids in full]
-    for letter, choice, token, ids in zip(letters, choices, allowed, full, strict=True):
-        if (choice not in (letter, " " + letter) or encode(choice) != [token]
-                or ids != cue + [token] or tok.decode(ids) != cue_text + letter):
+    cue = tok.encode(ANSWER_CUE, add_special_tokens=False)
+    for letter, token in zip(letters, bare, strict=True):
+        text = ANSWER_CUE + letter
+        if (tok.encode(text, add_special_tokens=False) != cue + [token]
+                or tok.decode(cue + [token]) != text):
             raise ValueError(f"Invalid one-token answer boundary for {letter}")
-    return cue, choices, allowed
+    return cue, letters, bare
 
 
 def close_reasoning(out, close, eos):
     """Return a repaired copy for prefill, leaving archived output untouched."""
     ids = list(out.token_ids)
+    if close in ids[:-1]:
+        raise ValueError("Reasoning continued past closing delimiter")
     if ids and ids[-1] == close:
         return ids, "natural"
     if out.finish_reason not in ("stop", "length"):
@@ -115,7 +114,7 @@ def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
             cue = formats[counts[i]][0]
             inputs.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
 
-    # A space alone could be a valid grammar prefix. Only allow complete choices.
+    # Restrict both the grammar and the token IDs to complete choices.
     def choice_params(count):
         _, choices, allowed = formats[count]
         return sampling(temperature=0.0, presence_penalty=0.0, frequency_penalty=0.0,
@@ -133,7 +132,7 @@ def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
         allowed = formats[counts[i]][2]
         if len(ids) != 1 or ids[0] not in allowed:
             raise ValueError("Expected one valid option token")
-        output.append(dict(uuid=r["uuid"], answer=tok.decode(ids).strip(), tokens=lengths[i]+1,
+        output.append(dict(uuid=r["uuid"], answer=tok.decode(ids), tokens=lengths[i]+1,
                            answer_tokens=1, capped=endings[i]=="capped", reasoning_end=endings[i],
                            answer_prefill=len(res.prompt_token_ids),
                            answer_cached_tokens=getattr(res, "num_cached_tokens", None)))
@@ -167,12 +166,15 @@ def main(model, batch, *jobs):
     run(warm,"on",32)
     for job in jobs:
         split,mode,limit = job.split("-")
-        assert split in {"screen","screen255","smoke","validation","final"}
-        source = "screen" if split in {"smoke","screen255"} else split
+        assert split in {"screen","screen255","item149","smoke","validation","final"}
+        source = "screen" if split in {"smoke","screen255","item149"} else split
         rows = list(map(json.loads,Path(source+".jsonl").read_text().splitlines()))
         if split=="screen255":
             assert len(rows)==256
             del rows[148]
+        if split=="item149":
+            assert len(rows)==256
+            rows = rows[148:149]
         if split=="smoke":
             rows = rows[:batch]
             assert len(rows)==batch
@@ -182,8 +184,8 @@ def main(model, batch, *jobs):
             assert smoke["n"]==batch and smoke["gpu"]==nv.nvmlDeviceGetUUID(gpu)
             assert smoke["revision"]==revision
             assert smoke["jq"]>0 and smoke["seconds"]>0
-            if max(smoke["invalid"],smoke["truncated"]) > .2*batch:
-                raise ValueError("Smoke test failures exceed 20%, inspect before scaling up")
+            if max(smoke["invalid"],smoke["truncated"]) or smoke["answer_tokens"] != batch:
+                raise ValueError("Smoke requires one valid letter per question")
         path = Path(f"{model}-single-b{batch}-{job}")
         assert not path.with_suffix(".json").exists()
         if not llm.reset_prefix_cache():
