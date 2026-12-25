@@ -33,6 +33,7 @@ Before coding an implementation or running an experiment, research the relevant 
 - Not allowed: training on SuperGPQA (any part of it), full fine-tuning of the 9B, or distilling into a new model to replace it.
 
 # Accounting
+For the existing SuperGPQA development baselines, use the outlier-excluded results as the working reference. Omit the same fixed screen question 149 (one-based) in paired comparisons. Disclose the post hoc exclusion alongside the full results. Clearly label estimates and do not claim measured energy savings from estimated subset costs. Do not select additional exclusions or modify the holdout.
 - Count all energy per question: router, small model, 9B and any retries.
 - Report the share of questions each model answers.
 - Baselines: the 9B with thinking on and off, and the smaller model alone, both ways.
