@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 20:08 UTC
+Last updated: 2026-12-25 20:09 UTC
 
 ## Threshold and baseline
 Provisional 54%. #9 plain 9B 12288 now qualifies at 140/255 (54.90%), 3446.09 J/question, APJ 0.00015932. Full including separately metered 149, 141/256 (55.08%), 3692.24 J/question. Fixed exclusion post hoc. Seed 20261225, L40S 2fe3b69a b64.
