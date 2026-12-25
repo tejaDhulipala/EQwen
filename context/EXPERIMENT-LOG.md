@@ -161,3 +161,18 @@ The 12K comparison was fixed from Lorup Figure 3 before seeing the 32K result. A
 Zero invalid or premature EOS. All responses verified locally (510+2 records), including 68/136 correct after a cap and 72/119 after a natural close on the working screen. Mean 9727.82 tokens there, 734,976 of 2,544,129 answer prefill tokens cached. See results/9B-single-b64-{screen255,item149}-on-12288.json. Full totals sum two metered jobs as in #7.
 ### Analysis of Results
 Relative to #7 on the 255 items, 137 correct in both, 100 wrong in both, 15 losses and 3 gains. Accuracy fell 4.71 points. Mean tokens fell 38.37% and energy fell 61.04%, giving 2.364 times the APJ. The difference between token and energy reductions may reflect the cost of a few long requests per batch and cache reuse. No batch-1 inference from this result. This plain setting clears the provisional threshold by just 0.90 points and becomes the reference. Its loss is substantial and no stretch-goal success is claimed.
+
+## Experiment 10: Concise-9B plus a fixed 12,288-token limit
+### Experiment
+a98065da2a0cb3557b60a3198ae134008e3466ca, bench.py unchanged since 0a41133. Boesgaard/Concise-9B 88182c975524d20422ed31422bb7a92ac5606543 100%, parent and 4B 0%. Repackaged via prepare_concise.py for the parent language-only vLLM path. Identical payload SHA256 dfdffb8e8843cc9a09dfb230b2bc01e3bcc4e9482fe004b419ea510d4d8ba767, all 427 text tensors. See LITERATURE.md for 48 source dtype differences and README checksum. Same L40S 2fe3b69a, vLLM 0.19.1 BF16, batch 64, prompt, tokenizer, sampler, seed 20261225, group boundaries and 12288 budget as #9. Full smoke passed with 16 caps and all 64 valid.
+### Reasoning for choices
+Evaluate the prespecified checkpoint plus fixed budget against the most efficient qualifying plain setting. The hypothesis is that shorter reasoning before the cap can improve energy efficiency even at the same maximum length. No fitting or tuning.
+### Results
+| Development sample | Correct | Accuracy | J/question | APJ | Seconds | Caps |
+|---|---:|---:|---:|---:|---:|---:|
+| Working, excluding 149 post hoc | 138/255 | 54.12% | 3021.936 | 0.00017908 | 3179.67 | 67 |
+| Full, including isolated 149 | 139/256 | 54.30% | 3137.416 | 0.00017306 | 3289.51 | 67 |
+
+Zero invalid and zero premature EOS. 110/188 natural and 28/67 capped correct on the working set. Mean 7555.68 generated tokens there, 903,936 of 1,990,165 answer prefill tokens cached. Verified private archives (510+2 records), questions, letters, statuses and NVML endpoints. See results/Concise-single-b64-{screen255,item149}-on-12288.json. As in #7, full totals include an isolated request.
+### Analysis of Results
+Versus #9, the working screen had 113 correct in both, 90 wrong in both, 25 gains and 27 losses. Accuracy fell 0.78 points, mean generated tokens fell 22.33% and measured J/question fell 12.31%. APJ rose 12.41%. One fewer correct would miss the provisional threshold. Neither equivalence nor a twofold improvement over the qualifying plain baseline is established. Local transfer requires a separate paired measurement.
