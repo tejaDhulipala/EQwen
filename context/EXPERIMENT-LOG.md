@@ -78,3 +78,13 @@ Question 149 was correct and used 715 tokens. Each other reply used two tokens. 
 **Estimates (≈)** remove the time after the last short answer finished. In sampleoff.log, vLLM reported cumulative output rates of 87.63 tokens/s at 255 completions and 55.29 at 256. Retaining overhead gives 22.3636 − (1225/55.29 − 510/87.63) ≈ 6.03 seconds. The matching 9B batch-64 direct smoke run at the 8192 cap used 517.379 J in 1.54765 seconds (334.3 W), with two tokens per reply. Assuming that average power gives ≈7.90 J/question and ≈0.0387 APJ. NVML recorded only full-run endpoints. The estimate includes concurrent work on question 149 and cannot establish the energy of a separate 255-question run.
 ### Analysis of Results
 Below threshold. The single long answer accounted for 58% of generated tokens and its energy is included. Remeasure with the same increased cap as the next thinking baseline. The 8192 thinking smoke had 35 length stops so it did not advance.
+
+## Experiment 5: Matched 32K plain 9B thinking off
+### Experiment
+fa0c07e, 9B 100%, 4B 0%, fixed screen seed 20261225, batch 64, vLLM 0.19.1 BF16, L40S e85dc6a1. No prefix caching, general reasoning sampler (temperature 1, top-p 0.95, top-k 20, presence penalty 1.5), engine and sampling seed 20261225. Output cap 32768, model context 36864. Both full smoke batches checked.
+### Reasoning for choices
+Match the longer thinking baseline and updated parser. Prompt requests one letter. The full measured run includes all 256 responses.
+### Results
+79/256 (30.86%), 18.148 J/question, 0.017005 APJ in 14.89 seconds. All answers valid, none truncated. 255 replies took two tokens, one took 394. Ordered IDs, count, correct total and scoring code hash verified. See results/9B-b64-screen-off-32768.json.
+### Analysis of Results
+Accuracy agrees with experiment 4. The long reply was shorter, so energy is sensitive to a single outcome even with seeds fixed. Differences in timing, context and engine configuration prevent attributing the energy change to the output limit.
