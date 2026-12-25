@@ -40,6 +40,11 @@ class ParseTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(parse(text, True))
 
+    def test_final_standalone(self):
+        self.assertEqual(parse("Some reasoning.\nA", False), "A")
+        self.assertEqual(parse("B</think>Reason.\nA\nA", True), "A")
+        self.assertIsNone(parse("</think>A\nB", True))
+
     def test_ambiguous_and_implicit_choices(self):
         for text in (
             "",
@@ -47,7 +52,6 @@ class ParseTests(unittest.TestCase):
             "A or B",
             "A\nB",
             "The correct option is A.",
-            "Some reasoning.\nA",
             "Answer: A/B",
             "Answer: A or B",
             "Answer: A\nFinal Answer: B",

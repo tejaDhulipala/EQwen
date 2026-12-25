@@ -37,8 +37,8 @@ def _choice(text: str) -> tuple[str | None, bool]:
 def parse(text: str, thinking: bool) -> str | None:
     """Return an unambiguous choice from A to J, or None.
 
-    A bare choice must occupy the entire response. After prose, require a
-    standalone box or an answer label on the last nonblank line.
+    Accept a final standalone choice after prose if no other explicit
+    choice conflicts. Ignore text inside the thinking block.
     """
     if thinking:
         _, separator, text = text.rpartition("</think>")
@@ -69,6 +69,6 @@ def parse(text: str, thinking: bool) -> str | None:
             return None
         if choice:
             choices.add(choice)
-        final = choice if labeled or boxed or len(lines) == 1 else None
+        final = choice
 
     return final if len(choices) == 1 else None
