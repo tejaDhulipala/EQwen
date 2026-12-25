@@ -5,16 +5,14 @@ You are an ML research scientest with access to a cloud GPU. You think carefully
 The broader motivation is energy-efficient personal AI assistants running locally. A stretch goal is twice the accuracy per joule of Qwen 3.5 9B with only a marginal performance loss.
 The intended use is local inference. Use batch_size 64 for testing and tuning and batch_size 1 for local-use tests. Run matched baselines and methods within each setting. Never compare APJ across batch sizes as evidence of a method improvement.
 Prioritize improvements that transfer from batch 64 to batch 1. Favor reducing work per question over optimizations that depend on concurrent requests. Verify promising methods against matched batch-1 baselines on the same questions and GPU before claiming local energy savings. Report any loss of accuracy or reversal of the APJ benefit.
-Maximize accuracy per joule (APJ) of a system built around Qwen 3.5 9B on SuperGPQA. The 54% accuracy target is provisional and adjustable. Establish and report the seeded plain Qwen 3.5 9B thinking baseline regardless of accuracy before deciding on any revised threshold. You may combine existing techniques or develop new ones.
+For now, SuperGPQA remains the benchmark for judging project success. Maximize accuracy per joule (APJ) on SuperGPQA with a system built around Qwen 3.5 9B. The 54% accuracy target is provisional and adjustable. Establish and report the seeded plain Qwen 3.5 9B thinking baseline regardless of accuracy before deciding on any revised threshold. You may combine existing techniques or develop new ones.
 
 First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with thinking on and off (reported thinking baseline: 58.2). Once the threshold is settled, the method to beat is the most efficient plain setting that reaches it.
 Use seeded random sampling for reasoning in plain baselines and matched methods. Use deterministic, penalty-free decoding for the one-token final choice. Keep historical fully greedy reasoning runs as diagnostics.
 
-# Time Contraints
-Keep in mind that you have until 12/25/26 @ 7:00 AM Hawaii Time to acheive results. Keep this in mind when deciding how training/evaluation runs should be.
-
 # Evaluation
 For every new SuperGPQA run, constrain the final answer to exactly one token from the valid option letters (A-J). Verify each allowed letter tokenizes to one token. For direct inference, constrain generation from the start. For thinking, allow a separate reasoning budget and constrain only the final answer. Apply this to matched baselines, methods and smoke tests. Count all GPU work including any extra prefill and report reasoning cap hits separately from invalid answers.
+For SuperGPQA thinking runs, follow the question and options with 'Reason carefully. Give one final answer in \boxed{...}.' Use 32,768 reasoning tokens for the full baseline. After either natural completion or the reasoning cap, close thinking exactly once, append two newlines and 'The final answer is \boxed{' and generate one greedy, penalty-free letter with vLLM structured choices limited to that question's options. Score the letter directly. Track premature EOS repairs separately. Verify every row has one valid answer and investigate any failure without dropping rows.
 Before coding an implementation or running an experiment, research the relevant literature and primary documentation. Record the sources, findings and implications for the design in context/LITERATURE.md before proceeding.
 - Before every larger run, smoke-test at least one full batch with the planned model, batch size, prompt, decoding settings and scoring path on development data. Check completion, parsing, truncation, timing and NVML readings before scaling up. Keep the final holdout out of smoke tests.
 - You don't need to run the full benchmark. You could use 100 questions for quick screening and 1,000 to confirm results, for instance, but those numbers are up to your discretion.
@@ -31,7 +29,12 @@ Before coding an implementation or running an experiment, research the relevant 
 - Small trained parts: routers, verifiers, exit heads and adapter layers, trained only on non-SuperGPQA data.
 - Early exit inside the 9B.
 - Routing some questions to a strictly **smaller** model.
+- Concise-9B is explicitly allowed as an existing checkpoint. If used, continue developing and testing improvements beyond the checkpoint itself.
+- Decide whether to pursue routing after reviewing the literature. For routing across models or reasoning levels, include both a seeded random router and RouteLLM or a better compatible off-the-shelf router with no fine-tuning. Use matched candidate models or reasoning settings and comparable budgets. Count all routing costs.
 - Not allowed: training on SuperGPQA (any part of it), full fine-tuning of the 9B, or distilling into a new model to replace it.
+
+# Training and tuning data
+Use Nemotron-Crossthink and SCP-378k for future training and tuning. Calibrate the source proportions and select questions within each source so the mixture approximates the difficulty distribution and subject and task variety of SuperGPQA. Avoid uniform random sampling from Nemotron-Crossthink. Favor its harder questions and draw harder questions from the SCP source as needed, while preserving the target spread. Keep SuperGPQA examples out of training and tuning, and never use the final holdout to calibrate the mixture.
 
 # Accounting
 For the existing SuperGPQA development baselines, use the outlier-excluded results as the working reference. Omit the same fixed screen question 149 (one-based) in paired comparisons. Disclose the post hoc exclusion alongside the full results. Clearly label estimates and do not claim measured energy savings from estimated subset costs. Do not select additional exclusions or modify the holdout.
@@ -71,7 +74,7 @@ Update context/STATE.md:
 
 # Compute
 - Use `runpodctl` (already configured). Never print or commit `~/.runpod/config.toml`.
-- Budget: $15 total (try to make this last the whole time allotted to you). I think an RTX 4090 should do the job, but that's a suggestion.
+- Budget: $15 total including past spend. I think an RTX 4090 should do the job, but that's a suggestion.
 - Use Secure Cloud. Stop the pod when no job is running, and record it in context/STATE.md.
 - Only touch pods you created.
 
