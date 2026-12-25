@@ -75,3 +75,9 @@ One seed and prompt. The difference by termination type is observational. Earlie
 In #9 versus #7, working-screen mean tokens fell 38.37% and GPU energy fell 61.04%. Accuracy fell 4.71 points. The answer pass reused 28.9% of its input tokens at 12K versus 10.6% at 32K.
 ### Counterevidence
 One seed on one L40S at batch 64. Concurrent requests, cache pressure and long tails differ at batch 1. The comparison cannot isolate those effects.
+
+## Fixed seeds do not ensure identical answers after regrouping
+### Evidence
+With the same 9B settings and GPU, the 128 margin-selected fresh reasoning answers in #14 differed from #9 on 42 letters. The corresponding counts were 44 for RouteLLM and 35 for random. Among the 61 common margin and random escalations, 18 answers differed. Six of nine net margin wins came from the overlap. The ranking reversed between paired replay and measured generation.
+### Counterevidence
+These comparisons change batching and execution order together. The mechanism is unresolved. Fixed-outcome replay isolates allocation for a single sample, while fresh policy runs measure actual GPU work. Neither establishes a general ranking.

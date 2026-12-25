@@ -225,3 +225,19 @@ All answers valid, zero premature EOS. Direct 81/255 (31.76%), 7.739 J/question,
 Working results exclude question 149 post hoc. For full totals, apply the 255-item cutoff strictly to isolated 149, charge separately metered direct and any BERT work plus #9's isolated thinking cost if deferred. One extra escalation can materially change the totals. The abandoned #12 score audit is separately recorded, excluded from steady-state policy costs.
 ### Analysis of Results
 At 128, the margin policy lost to both controls. It gained 48 and lost 12 versus direct. A uniformly random 128-item selection matches or beats its net gain with exact probability 0.107 on these fixed outcomes. The seeded draw was unusually strong (upper tail 0.0105). At 192, margin gained 72 and lost 14 versus direct, just one net correct below #9. This secondary result suggests confidence can be more useful for identifying a small group safe to answer immediately than for selecting half the workload for reasoning. It does not establish measured savings or generalization. Fresh regrouped runs may change the answers.
+
+## Experiment 14: Measured half-budget escalation reverses the replay ranking
+### Experiment
+3423387d5b09c7fc4ad64392e448d14bb79d58e8. Reuse #13's verified direct and router stages and charge them to each policy. Fresh thinking on exactly the 128 highest-ranked items in screen order (64+64), resetting prefix cache before each policy. Same #9 Qwen3.5-9B 100%, 4B 0%, hardware, seed and reasoning path including verified full 12288 smoke. Order margin, random, RouteLLM. BERT is a classifier only. Audit via f45617b.
+### Reasoning for choices
+A replay controls candidate answers but cannot measure actual selected generation cost. The primary quota was set at two full batches before routing scores. Test the same ranking rules with new generations and account for every stage.
+### Results
+| Policy | Correct | Accuracy | J/q | APJ | Caps | Full correct | Full accuracy | Full J/q | Full APJ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Margin | 121/255 | 47.45% | 1840.25 | .00025785 | 82 | 122/256 | 47.66% | 2092.76 | .00022772 |
+| RouteLLM | 115/255 | 45.10% | 1911.17 | .00023597 | 87 | 115/256 | 44.92% | 1903.83 | .00023596 |
+| Random | 112/255 | 43.92% | 1805.90 | .00024321 | 67 | 113/256 | 44.14% | 2058.53 | .00021443 |
+
+All 255 get direct inference. 127 direct answers retained (49.80%) and 128 replaced (50.20%). No malformed answers or EOS repairs. Verified all three private archives of 256 records each, rankings, ordered IDs and NVML deltas. Results in results/cascade-measured.json. Working excludes 149 post hoc. Full sums include separate #13 scoring for 149 and its isolated #9 thinking measurement if selected (margin and random). They describe the component costs. Each policy includes the entire 1973.525 J direct stage and its ranking work. RouteLLM adds 337.204 J. No model load costs in steady-state comparisons, consistent with plain. #12 is an independent failed diagnostic and counted in rental time.
+### Analysis of Results
+No primary policy reaches 54%. Margin gains 50 and loses 10 relative to direct, compared with 42 and 8 for RouteLLM, 42 and 11 for random. In #13 replay, margin trailed random by 5. In fresh runs it led by 9. Of 61 questions escalated by both, the two fresh runs differed on 18 letters. Margin got 35 correct there and random 29. Six of the nine net wins therefore arose on questions with identical routing decisions. Different request groups can change outputs under a fixed seed. These runs cannot identify the causal advantage of margin routing. The 192 quota was prespecified for replay. After seeing it, use the remaining budget for an exploratory physical check of margin only, retaining these primary results.
