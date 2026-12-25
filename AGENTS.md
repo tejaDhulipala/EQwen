@@ -13,6 +13,7 @@ Use seeded random sampling for both plain baselines and matched methods. Retain 
 Keep in mind that you have until 12/25/26 @ 7:00 AM Hawaii Time to acheive results. Keep this in mind when deciding how training/evaluation runs should be.
 
 # Evaluation
+For every new SuperGPQA run, constrain the final answer to exactly one token from the valid option letters (A-J). Verify each allowed letter tokenizes to one token. For direct inference, constrain generation from the start. For thinking, allow a separate reasoning budget and constrain only the final answer. Apply this to matched baselines, methods and smoke tests. Count all GPU work including any extra prefill and report reasoning cap hits separately from invalid answers.
 Before coding an implementation or running an experiment, research the relevant literature and primary documentation. Record the sources, findings and implications for the design in context/LITERATURE.md before proceeding.
 - Before every larger run, smoke-test at least one full batch with the planned model, batch size, prompt, decoding settings and scoring path on development data. Check completion, parsing, truncation, timing and NVML readings before scaling up. Keep the final holdout out of smoke tests.
 - You don't need to run the full benchmark. You could use 100 questions for quick screening and 1,000 to confirm results, for instance, but those numbers are up to your discretion.
