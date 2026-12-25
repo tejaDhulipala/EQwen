@@ -11,6 +11,7 @@ First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with t
 Keep in mind that you have until 12/25/26 @ 7:00 AM Hawaii Time to acheive results. Keep this in mind when deciding how training/evaluation runs should be.
 
 # Evaluation
+- Before every larger run, smoke-test at least one full batch with the planned model, batch size, prompt, decoding settings and scoring path on development data. Check completion, parsing, truncation, timing and NVML readings before scaling up. Keep the final holdout out of smoke tests.
 - You don't need to run the full benchmark. You could use 100 questions for quick screening and 1,000 to confirm results, for instance, but those numbers are up to your discretion.
 - To make APJ results comparable, they must use the same accelerator
 - Energy usage is GPU only
