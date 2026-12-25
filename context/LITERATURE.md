@@ -8,3 +8,8 @@ SOTA results in lanaguage translation tasks. [Vaswani et al.](https://arxiv.org/
 # Qwen3.5 decoding
 - The [9B model card at the evaluated revision](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md) recommends temperature 1, top-p 0.95, top-k 20, presence penalty 1.5 and repetition penalty 1 for general thinking and for non-thinking reasoning tasks.
   - Use the shared recommendation in a matched comparison to test whether it reduces repetition seen in experiment 2.
+
+# Budgeted answers
+- [Lorup, Concise-9B, sections 2 and 4](https://arxiv.org/pdf/2611.02278) used the same thinking sampler on Qwen3.5-9B. The base model averaged 15.6K tokens on 600 SuperGPQA questions with a 32K budget and a forced boxed answer for unfinished traces. This makes 8192 an aggressive cap. Their task formatting and scoring differ from ours. No board energy reported.
+  - Test an explicit answer cue at the budget boundary. Avoid assuming early agreement guarantees a correct final answer. Their full-model training is outside scope.
+- [vLLM ReasoningConfig](https://docs.vllm.ai/en/latest/api/vllm/config/) describes forcing the end string at the thinking limit. Local 0.19.1 builtin.py uses the configured token sequence for both detection and forcing. A custom multi-token sequence can miss a natural close. Use the natural delimiter as a stop token then prefill a separate answer cue, with both passes metered.

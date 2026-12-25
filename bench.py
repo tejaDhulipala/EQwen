@@ -27,16 +27,37 @@ def main(model, batch, *jobs):
               language_model_only=True, seed=20261225, generation_config="vllm")
     tok = llm.get_tokenizer()
     def run(rows, mode, limit):
-        assert mode in {"off", "on", "brief", "budget"}
-        thinking = mode in {"on", "budget"}
+        assert mode in {"off", "on", "brief", "budget", "cue"}
+        thinking = mode in {"on", "budget", "cue"}
         budget = limit if mode == "budget" else None
         inputs = [tok.apply_chat_template([dict(role="user",content=prompt(r,mode))],
                       enable_thinking=thinking, tokenize=False,add_generation_prompt=True) for r in rows]
-        params = SamplingParams(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
+        close = tok.convert_tokens_to_ids("</think>")
+        params = SamplingParams(stop_token_ids=[close] if mode == "cue" else None, temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
                                 seed=20261225, thinking_token_budget=budget,
                                 max_tokens=limit + (256 if budget else 0), skip_special_tokens=False,
                                 logprobs=None)
         results = llm.generate(inputs, params, use_tqdm=True)
+        if mode == "cue":
+            # Explicit second prefill, charged to the method. Keep all first-pass tokens.
+            letters = [tok.encode(chr(65+i), add_special_tokens=False) for i in range(10)]
+            assert all(len(ids)==1 for ids in letters)
+            cue = tok.encode(chr(10)*2 + "Answer:", add_special_tokens=False)
+            prompts = []
+            for res in results:
+                ids = list(res.outputs[0].token_ids)
+                if not ids or ids[-1] != close:
+                    ids.append(close)
+                prompts.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
+            readout = SamplingParams(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
+                                     seed=20261225, max_tokens=1, allowed_token_ids=[ids[0] for ids in letters])
+            answers = llm.generate(prompts, readout, use_tqdm=True)
+            return [dict(uuid=r["uuid"],answer=parse(ans.outputs[0].text,False),
+                         tokens=len(res.outputs[0].token_ids)+len(ans.outputs[0].token_ids),
+                         prompt_len=len(res.prompt_token_ids), second_prefill=len(ans.prompt_token_ids),
+                         end="choice", think_end=len(res.outputs[0].token_ids),
+                         capped=res.outputs[0].finish_reason=="length")
+                    for r,res,ans in zip(rows,results,answers,strict=True)]
         output = []
         for r,res in zip(rows,results,strict=True):
             o=res.outputs[0]
@@ -81,7 +102,8 @@ def main(model, batch, *jobs):
                      gpu=nv.nvmlDeviceGetUUID(gpu),start_mj=a,end_mj=b,
                      invalid=sum(x["answer"] is None for x in outputs),
                      truncated=sum(x["end"]=="length" for x in outputs),
-                     at_budget=sum((x["think_end"] or 0)>=int(limit)-2 for x in outputs) if mode=="budget" else None,
+                     at_budget=sum(x["capped"] for x in outputs) if mode=="cue" else
+                               sum((x["think_end"] or 0)>=int(limit)-2 for x in outputs) if mode=="budget" else None,
                      mean_tokens=sum(x["tokens"] for x in outputs)/n)
         path.with_suffix(".jsonl").write_text("".join(json.dumps(x)+"\n" for x in outputs))
         path.with_suffix(".json").write_text(json.dumps(metrics,indent=2)+"\n")
