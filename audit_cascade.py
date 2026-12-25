@@ -7,6 +7,7 @@ import gzip
 import sys
 from cascade import read_rows, revision, priorities, POLICIES, QUOTA, SEED
 from collect_responses import verify
+from extra_quota import code_hash
 
 ROOT = Path(".work")
 
@@ -24,14 +25,14 @@ def check(stage, split, rows):
     name = f"route2-{stage}-{split}"
     data = read_rows(ROOT/(name+".jsonl"))
     d = json.loads((ROOT/(name+".json")).read_text())
-    assert d["n"] == len(rows) and d["revision"] == revision()
+    assert d["n"] == len(rows) and d["revision"] == (code_hash() if stage.startswith("extra_") else revision())
     assert d["stage"] == stage and d["split"] == split
     assert d["gpu"] == "GPU-2fe3b69a-d472-5a7c-18a1-ee30848142e9"
     assert d["end_mj"] > d["start_mj"] and d["seconds"]>0
     assert isclose(d["joules"], (d["end_mj"]-d["start_mj"])/1000)
     assert [r["uuid"] for r in rows] == [x["uuid"] for x in data]
     infos = [json.loads(p.read_text()) for p in (ROOT/"responses").glob("*-"+name+".jsonl.meta")]
-    info, = [v for v in infos if v["complete"] and v["revision"]==revision()]
+    info, = [v for v in infos if v["complete"] and v["revision"]==d["revision"]]
     archive = ROOT/"responses"/info["file"]
     verify(archive,info)
     with gzip.open(archive,"rt") as f:
@@ -81,7 +82,7 @@ def combine(rows, direct, selected, late):
                 invalid=0,escalations=sum(selected))
 
 
-def audit(mode):
+def audit(mode, policies=POLICIES):
     all_rows=read_rows(ROOT/"data/screen.jsonl")
     assert len(all_rows)==256
     if mode=="smoke":
@@ -109,11 +110,12 @@ def audit(mode):
     out=dict(direct=direct,bert=bert,extra_direct=extra_direct,extra_bert=extra_bert,
              direct_correct=sum(o["answer"]==r["answer_letter"] for o,r in zip(d,rows)),
              gains=deltas.count(1),losses=deltas.count(-1),policies={})
-    for policy in POLICIES:
+    for policy in policies:
+        assert policy in POLICIES
         costs=direct["joules"]+(bert["joules"] if policy=="bert" else 0)
         xcosts=extra_direct["joules"]+(extra_bert["joules"] if policy=="bert" else 0)
         scores,xscores=(b,xb) if policy=="bert" else (d,xd)
-        for k in ([64,128,192] if mode=="replay" else [QUOTA]):
+        for k in ([64,128,192] if mode=="replay" else [192] if mode=="extra" else [QUOTA]):
             selected=[v[policy+"_rank"]<k for v in scores]
             assert sum(selected)==k
             picks=[r for r,s in zip(rows,selected) if s]
@@ -122,9 +124,16 @@ def audit(mode):
                 j=costs+k*summary["jq"]
                 m=dict(energy="estimated")
             else:
-                record,late=check("selected_"+policy,"screen255",picks)
+                first=[r for r,s in zip(rows,scores) if s[policy+"_rank"]<QUOTA]
+                record,late=check("selected_"+policy,"screen255",first)
                 j=costs+record["joules"]
                 m=dict(energy="measured",reasoning=record)
+                if mode=="extra":
+                    last=[r for r,s in zip(rows,scores) if QUOTA<=s[policy+"_rank"]<k]
+                    extra,more=check("extra_"+policy,"screen255",last)
+                    j+=extra["joules"]
+                    late+=more
+                    m["additional_reasoning"]=extra
             m.update(combine(rows,d,selected,{t["uuid"]:t for t in late}))
             m.update(metrics(255,m["correct"],j))
             if mode=="replay":
@@ -143,5 +152,5 @@ def audit(mode):
 
 
 if __name__=="__main__":
-    assert sys.argv[1] in ("smoke","replay","measured")
-    audit(sys.argv[1])
+    assert sys.argv[1] in ("smoke","replay","measured","extra")
+    audit(sys.argv[1],sys.argv[2:] or POLICIES)
