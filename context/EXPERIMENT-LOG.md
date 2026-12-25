@@ -32,3 +32,13 @@ Establish the direct response cost and whether a single letter without thinking 
 82/256 (32.03%), 7.946 J/question, 0.040313 APJ. No invalid or truncated responses.
 ### Analysis of Results
 Direct answers fall far below threshold on the screen. The result does not establish how well explicit reasoning with thinking disabled performs.
+
+## Experiment 2: Plain 9B greedy thinking screen
+### Experiment
+d8e28f4, identical to experiment 1 except enable_thinking=True and no token confidence requested. 9B 100%, 4B 0%. 256 questions, L40S e85dc6a1, 8192 token maximum.
+### Reasoning for choices
+Measure the second plain baseline under matched greedy decoding before selecting a policy.
+### Results
+13/256 (5.08%), 1979.883 J/question, 0.00002565 APJ, 1485.72 seconds. Mean 6983.6 tokens. 169 length stops, 161 without a closing thinking tag. 53 of 87 normal stops failed strict parsing.
+### Analysis of Results
+This configuration failed. Some traces loop and some normally stopped replies contain explanatory prose before a final standalone letter rejected by the original parser. Preserve this score, improve the parser consistently and check decoding and runtime before drawing conclusions. No qualifying baseline.
