@@ -23,3 +23,9 @@ None.
 Experiment 3 held generated token counts fixed. Batch 1 took 28.27 times as long as 64 for short reasoning prefixes and 4.11 times as long for direct answers. Energy per question increased monotonically as batch size fell in both workloads.
 ### Counterevidence
 Only one run per setting. Full-length sampled reasoning, different cards and other inference runtimes remain untested.
+
+## Seeded thinking can exhaust 8192 tokens without obvious verbatim loops
+### Evidence
+On the first 64 screen questions, all 35 sampled 9B length stops lacked a closing thinking tag. In the last 600 whitespace-delimited words, at most 3.21% of sliding eight-word windows repeated a previous window in that suffix. In experiment 2 on the same 64 questions, 9 of 41 greedy length stops exceeded 25% repeats.
+### Counterevidence
+Exploratory smoke diagnostic only. This misses paraphrases and does not measure reasoning quality. Sampling and penalties changed together.
