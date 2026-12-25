@@ -191,3 +191,13 @@ Check whether shortening reasoning saves GPU energy when requests arrive alone. 
 Zero invalid letters or premature EOS. Both archives verified with 16 records each. Mean output tokens 13988.875 and 10238.875. Answer prefill reused 111408/113415 and 80784/83420 tokens. Results in results/9B-single-b1-local8-on-{32768,12288}.json.
 ### Analysis of Results
 The same four items were correct under both caps. Measured GPU J/question fell 27.42% on these eight requests. This small sample cannot establish accuracy retention or general energy savings. Neither setting cleared 54% on these eight. Keep local results separate from the development screen.
+
+## Experiment 12: Raw routing confidence audit failed
+### Experiment
+84d3b1b, cascade.py cd50436. After full smokes, scored the working development set and isolated item 149 with direct Qwen3.5-9B (100%, 4B 0%) and untuned RouteLLM BERT. Batch 64, L40S 2fe3b69a, vLLM 0.19.1, structured one-token choices, raw top-two log probabilities. No escalation launched.
+### Reasoning for choices
+Verify that the score gap measures the confidence of the actual chosen letter before using it for allocation. Keep any failed attempt.
+### Results
+One of the 255 working answers differed from the highest reported raw score. Both were legal choices. All 256 answers valid, zero truncation, no reasoning. Direct alone 81/255 (31.76%), 8.357 J/question, 0.038008 APJ. Full with separately metered 149, 81/256 (31.64%), 8.390 J/question, 0.037711 APJ. BERT scores required an additional 306.995 J and isolated 25.895 J. Private archives verified (510+2 direct records and 255+1 router records), including the problematic row. Summaries in results/route-*.json.
+### Analysis of Results
+Two choices differed from #8. The sampler defaults to raw probabilities before logit processors. The precise cause of the discrepancy is unconfirmed. Repeat with processed probabilities, recheck all scores and retain this cost in the project ledger. No selection based on these outputs.

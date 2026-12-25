@@ -1,0 +1,13 @@
+{
+  "stage": "bert",
+  "split": "screen255",
+  "n": 255,
+  "gpu": "GPU-2fe3b69a-d472-5a7c-18a1-ee30848142e9",
+  "revision": "a8f97e0b801f49b559a44a79dc52127c4e9074a88464bc3289af2b7cf06eb1c3",
+  "start_mj": 35802269976,
+  "end_mj": 35802576971,
+  "seconds": 1.0426345150044654,
+  "joules": 306.995,
+  "at_budget": 0,
+  "early_stops": 0
+}

@@ -38,7 +38,7 @@ def revision():
     return hashlib.sha256(Path("bench.py").read_bytes()+Path(__file__).read_bytes()).hexdigest()
 
 
-def load_model(bert):
+def load_model(bert, direct):
     if bert:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -55,7 +55,7 @@ def load_model(bert):
         return classify
     from vllm import LLM, SamplingParams
     from vllm.config.reasoning import ReasoningConfig
-    llm = LLM(model="./9B", dtype="bfloat16", max_model_len=36864, reasoning_config=ReasoningConfig(),
+    llm = LLM(logprobs_mode="processed_logprobs" if direct else "raw_logprobs", model="./9B", dtype="bfloat16", max_model_len=36864, reasoning_config=ReasoningConfig(),
               max_num_seqs=64, gpu_memory_utilization=.91, enable_prefix_caching=True,
               language_model_only=True, seed=SEED, generation_config="vllm")
     tok = llm.get_tokenizer()
@@ -81,7 +81,7 @@ def run(stage, split, model, meter, gpu):
         assert split=="screen255"
         policy = stage.removeprefix("selected_")
         front = "bert" if policy=="bert" else "direct"
-        routes = read_rows(f"route-{front}-screen255.jsonl")
+        routes = read_rows(f"route2-{front}-screen255.jsonl")
         assert [r["uuid"] for r in routes] == [r["uuid"] for r in rows]
         rows = [r for r,d in zip(rows,routes,strict=True) if d[policy+"_rank"] < QUOTA]
         assert len(rows)==QUOTA
@@ -91,10 +91,10 @@ def run(stage, split, model, meter, gpu):
         assert smoke["revision"]=="0728898d6217266a9050468035301f41a4bb0a0f80597e113451c4636797a134"
     if split!="smoke":
         for front in (["bert","direct"] if thinking else [stage]):
-            smoke = json.loads(Path(f"route-{front}-smoke.json").read_text())
+            smoke = json.loads(Path(f"route2-{front}-smoke.json").read_text())
             assert smoke["n"]==64 and smoke["joules"]>0 and smoke["gpu"]==gpu
             assert smoke["revision"]==revision()
-    label = f"route-{stage}-{split}"
+    label = f"route2-{stage}-{split}"
     assert not Path(label+".json").exists()
     if stage!="bert":
         llm,tok,sampling=model
@@ -169,7 +169,7 @@ def main(jobs):
     gpu=nv.nvmlDeviceGetHandleByIndex(0)
     classifiers = [j.startswith("bert:") and j!="bert:think" for j in jobs]
     assert len(set(classifiers))==1
-    model=load_model(classifiers[0])
+    model=load_model(classifiers[0],jobs[0].startswith("direct:"))
     for job in jobs:
         name,split=job.split(":")
         if split=="think":

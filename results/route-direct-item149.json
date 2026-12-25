@@ -1,0 +1,13 @@
+{
+  "stage": "direct",
+  "split": "item149",
+  "n": 1,
+  "gpu": "GPU-2fe3b69a-d472-5a7c-18a1-ee30848142e9",
+  "revision": "a8f97e0b801f49b559a44a79dc52127c4e9074a88464bc3289af2b7cf06eb1c3",
+  "start_mj": 35809134960,
+  "end_mj": 35809151746,
+  "seconds": 0.11233895199256949,
+  "joules": 16.786,
+  "at_budget": 0,
+  "early_stops": 0
+}

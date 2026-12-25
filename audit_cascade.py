@@ -21,7 +21,7 @@ def random_tail(gains, losses, ties, n, target):
 
 
 def check(stage, split, rows):
-    name = f"route-{stage}-{split}"
+    name = f"route2-{stage}-{split}"
     data = read_rows(ROOT/(name+".jsonl"))
     d = json.loads((ROOT/(name+".json")).read_text())
     assert d["n"] == len(rows) and d["revision"] == revision()
