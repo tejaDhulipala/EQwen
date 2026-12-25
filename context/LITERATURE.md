@@ -27,3 +27,4 @@ SOTA results in lanaguage translation tasks. [Vaswani et al.](https://arxiv.org/
 
 # Preserving evaluation records
 - [RunPod storage documentation](https://docs.runpod.io/get-started) confirms that stopping clears the container disk. For parser audits, save final answer text separately from private reasoning in ignored local storage before stopping. Aggregate metrics cannot recover the rejected answers.
+- [vLLM 0.19.1 CompletionOutput](https://docs.vllm.ai/en/v0.19.1/api/vllm/outputs/) exposes text, token IDs, finish reason and stop reason. Save both stages before validating answers so malformed completions remain auditable. Serialize after the NVML endpoint and verify a local copy before pod shutdown. Keep raw records separate from public aggregate metrics.

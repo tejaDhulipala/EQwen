@@ -42,6 +42,7 @@ For the existing SuperGPQA development baselines, use the outlier-excluded resul
 You're role is to be research scientest, and accordingly, you are an advanced frontier model. Orchestrate GPT 6.2 Sol and Gemini Helium with the codex and agy CLIs for ML engineering work (creating training scripts, data pipelines, etc...).
 
 # Logging and Memory
+- Save every experiment response, including all generated reasoning, final answers, invalid and truncated outputs and retries, with question ID and finish status. Before stopping a pod, copy the complete responses to private, git-ignored local storage under .work/responses/ and verify counts and checksums. Keep each experiment until at least the next experiment has completed and its responses have been verified locally. Smoke tests do not replace an experiment. Never commit response data or tune on holdout outputs.
 - Before any work, read context/STATE.md, context/FINDINGS.md, context/EXPERIMENT-LOG.md, and context/LITERATURE.md
 - Then check that STATE.md matches reality (running jobs, existing pods) and fix it if not.
 - When writing to a file in context/, follow the format at its top.
