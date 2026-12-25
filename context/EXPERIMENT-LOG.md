@@ -176,3 +176,18 @@ Evaluate the prespecified checkpoint plus fixed budget against the most efficien
 Zero invalid and zero premature EOS. 110/188 natural and 28/67 capped correct on the working set. Mean 7555.68 generated tokens there, 903,936 of 1,990,165 answer prefill tokens cached. Verified private archives (510+2 records), questions, letters, statuses and NVML endpoints. See results/Concise-single-b64-{screen255,item149}-on-12288.json. As in #7, full totals include an isolated request.
 ### Analysis of Results
 Versus #9, the working screen had 113 correct in both, 90 wrong in both, 25 gains and 27 losses. Accuracy fell 0.78 points, mean generated tokens fell 22.33% and measured J/question fell 12.31%. APJ rose 12.41%. One fewer correct would miss the provisional threshold. Neither equivalence nor a twofold improvement over the qualifying plain baseline is established. Local transfer requires a separate paired measurement.
+
+## Experiment 11: Paired batch-one plain budget feasibility
+### Experiment
+5f556f9d5d55974e8fb1a45027361533282c1048. Qwen3.5-9B 100%, 4B 0%. First eight seed-20261225 validation items, fixed in advance. Separate batch-1 screen smoke passed at each cap. Same L40S 2fe3b69a, BF16, vLLM 0.19.1, boxed protocol and seeded sampler as #7 and #9. Max sequences one, one question per call. Same engine, 32768 first, prefix cache reset between jobs.
+### Reasoning for choices
+Check whether shortening reasoning saves GPU energy when requests arrive alone. The budget permits only a feasibility sample. Do not reuse these eight rows for independent confirmation.
+### Results
+| Reasoning limit | Correct | Accuracy | J/question | APJ | Seconds | Caps |
+|---|---:|---:|---:|---:|---:|---:|
+| 32768 | 4/8 | 50% | 99277.87 | 0.000005036 | 2638.42 | 0 |
+| 12288 | 4/8 | 50% | 72059.92 | 0.000006939 | 1919.82 | 5 |
+
+Zero invalid letters or premature EOS. Both archives verified with 16 records each. Mean output tokens 13988.875 and 10238.875. Answer prefill reused 111408/113415 and 80784/83420 tokens. Results in results/9B-single-b1-local8-on-{32768,12288}.json.
+### Analysis of Results
+The same four items were correct under both caps. Measured GPU J/question fell 27.42% on these eight requests. This small sample cannot establish accuracy retention or general energy savings. Neither setting cleared 54% on these eight. Keep local results separate from the development screen.
