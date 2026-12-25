@@ -68,6 +68,11 @@ a21e3805ca2179d9c29899731c0b2d868af1910c, plain thinking disabled, L40S e85dc6a1
 ### Reasoning for choices
 Measure direct responses with reproducible sampling under the shared model-card reasoning settings.
 ### Results
-79/256 (30.86%), 27.706 J/question, 0.011138 APJ, 22.36 seconds, no invalid or truncated replies. See results/9B-b64-screen-off-8192.json. 255 outputs used two tokens each and one used 715.
+| Sample | Correct | Accuracy | Mean output tokens | J/question | APJ | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| Full run (primary) | 79/256 | 30.86% | 4.79 | 27.706 | 0.011138 | 22.36 |
+| Excluding question 149 (post hoc) | 78/255 | 30.59% | 2.00 | — | — | — |
+
+Question 149 was correct and used 715 tokens. Each other reply used two tokens. Neither sample had invalid or truncated replies. The evaluator measured GPU energy and elapsed time only for the full run, so the subset has no separate J/question, APJ or timing measurement. See results/9B-b64-screen-off-8192.json.
 ### Analysis of Results
 Below threshold. The single long answer accounted for 58% of generated tokens and its energy is included. Remeasure with the same increased cap as the next thinking baseline. The 8192 thinking smoke had 35 length stops so it did not advance.
