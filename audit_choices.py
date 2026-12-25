@@ -14,10 +14,14 @@ def audit(path, root=Path(".work")):
     path = Path(path)
     summary = json.loads(path.read_text())
     split, mode, limit = summary["job"].split("-")
-    assert split in ("smoke", "screen255", "item149", "screen")
+    assert split in ("smoke", "screen255", "item149", "screen", "local8")
     rows = list(map(json.loads, (root / "data/screen.jsonl").read_text().splitlines()))
     assert len(rows) == 256 and len({r["uuid"] for r in rows}) == 256
-    if split == "smoke":
+    if split == "local8":
+        screen = {r["uuid"] for r in rows}
+        rows = list(map(json.loads, (root / "data/validation.jsonl").read_text().splitlines()[:8]))
+        assert summary["batch"] == 1 and len({r["uuid"] for r in rows} - screen) == 8
+    elif split == "smoke":
         rows = rows[:summary["batch"]]
     elif split == "screen255":
         del rows[148]
@@ -27,8 +31,13 @@ def audit(path, root=Path(".work")):
     answers = list(map(json.loads, path.with_suffix(".jsonl").read_text().splitlines()))
     assert len(rows) == summary["n"] == len(answers) == summary["answer_tokens"]
     assert summary["invalid"] == summary["truncated"] == 0
-    assert summary["revision"] == hashlib.sha256(
-        Path("bench.py").read_bytes() + Path("score.py").read_bytes()).hexdigest()
+    current = hashlib.sha256(Path("bench.py").read_bytes() + Path("score.py").read_bytes()).hexdigest()
+    if summary["revision"] != current:
+        # Verify historical runs against the boxed baseline revision before local8.
+        from subprocess import check_output
+        assert split != "local8"
+        code = b"".join(check_output(["git", "show", f"0a41133:{f}"]) for f in ("bench.py","score.py"))
+        assert summary["revision"] == hashlib.sha256(code).hexdigest()
     matches = []
     for meta in (root / "responses").glob(f"*-{path.stem}.jsonl.meta"):
         info = json.loads(meta.read_text())

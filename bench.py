@@ -166,9 +166,13 @@ def main(model, batch, *jobs):
     run(warm,"on",32)
     for job in jobs:
         split,mode,limit = job.split("-")
-        assert split in {"screen","screen255","item149","smoke","validation","final"}
+        assert split in {"screen","screen255","item149","smoke","validation","local8","final"}
         source = "screen" if split in {"smoke","screen255","item149"} else split
         rows = list(map(json.loads,Path(source+".jsonl").read_text().splitlines()))
+        if split=="local8":
+            assert batch==1 and len(rows)==8 and len({r["uuid"] for r in rows})==8
+            assert hashlib.sha256(Path("local8.jsonl").read_bytes()).hexdigest() == (
+                "dd33d8bfe76fbf631ce7c3b6cf1207ff202364b889fd4c46f0c34a337ccb7eaf")
         if split=="screen255":
             assert len(rows)==256
             del rows[148]
