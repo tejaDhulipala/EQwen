@@ -201,3 +201,27 @@ Verify that the score gap measures the confidence of the actual chosen letter be
 One of the 255 working answers differed from the highest reported raw score. Both were legal choices. All 256 answers valid, zero truncation, no reasoning. Direct alone 81/255 (31.76%), 8.357 J/question, 0.038008 APJ. Full with separately metered 149, 81/256 (31.64%), 8.390 J/question, 0.037711 APJ. BERT scores required an additional 306.995 J and isolated 25.895 J. Private archives verified (510+2 direct records and 255+1 router records), including the problematic row. Summaries in results/route-*.json.
 ### Analysis of Results
 Two choices differed from #8. The sampler defaults to raw probabilities before logit processors. The precise cause of the discrepancy is unconfirmed. Repeat with processed probabilities, recheck all scores and retain this cost in the project ledger. No selection based on these outputs.
+
+## Experiment 13: Direct confidence escalation replay versus equal-quota controls
+### Experiment
+3423387d5b09c7fc4ad64392e448d14bb79d58e8. Qwen3.5-9B answers 100%, 4B 0%. Fresh direct and router scores after both 64-item smokes passed. Same L40S 2fe3b69a, batch 64, seed 20261225, greedy constrained one-token choices, processed top-two log probabilities. Defer smallest gaps. Controls use seeded random ranks and untuned RouteLLM BERT GPT-4 augmented (86237e3d), highest class-zero scores first. All methods start with direct on all questions. Substitute #9's 12288-thinking answers at fixed quotas. No fitting or threshold search.
+### Reasoning for choices
+Can a model tell when it needs extra reasoning? Allocate 128 slots for the primary replay, with 64 and 192 as prespecified secondary comparisons. Score the same potential outcomes for each selector. Keep score differences separate from a change in generation due to regrouping. This is a pooled quota experiment, with no single-request claim.
+### Results
+All answers valid, zero premature EOS. Direct 81/255 (31.76%), 7.739 J/question, 0.04104 APJ. RouteLLM adds 337.204 J total. Both ranking and random selection are included in the common measured direct stage. Extra generation cost is **estimated** at the full #9 mean of 3446.090 J per escalation. APJ below is estimated throughout. Counts, full metrics and meter endpoints in results/cascade-replay.json. Private response checksums, model scores, ranks, argmax and IDs verified.
+
+| Defer | Selector | Working correct | Accuracy | Est. J/q | Est. APJ | Full accuracy | Full est. J/q | Full est. APJ |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 64 | Margin | 104 | 40.78% | 872.64 | .0004674 | 41.02% | 1128.92 | .0003633 |
+| 64 | RouteLLM | 100 | 39.22% | 873.96 | .0004487 | 39.06% | 870.68 | .0004486 |
+| 64 | Random | 100 | 39.22% | 872.64 | .0004494 | 39.06% | 869.31 | .0004494 |
+| 128 | Margin | 117 | 45.88% | 1737.54 | .0002641 | 46.09% | 1990.45 | .0002316 |
+| 128 | RouteLLM | 121 | 47.45% | 1738.86 | .0002729 | 47.27% | 1732.20 | .0002729 |
+| 128 | Random | 122 | 47.84% | 1737.54 | .0002753 | 48.05% | 1990.45 | .0002414 |
+| 192 | Margin | 139 | 54.51% | 2602.44 | .0002095 | 54.69% | 2851.97 | .0001918 |
+| 192 | RouteLLM | 133 | 52.16% | 2603.76 | .0002003 | 51.95% | 2593.72 | .0002003 |
+| 192 | Random | 131 | 51.37% | 2602.44 | .0001974 | 51.56% | 2851.97 | .0001808 |
+
+Working results exclude question 149 post hoc. For full totals, apply the 255-item cutoff strictly to isolated 149, charge separately metered direct and any BERT work plus #9's isolated thinking cost if deferred. One extra escalation can materially change the totals. The abandoned #12 score audit is separately recorded, excluded from steady-state policy costs.
+### Analysis of Results
+At 128, the margin policy lost to both controls. It gained 48 and lost 12 versus direct. A uniformly random 128-item selection matches or beats its net gain with exact probability 0.107 on these fixed outcomes. The seeded draw was unusually strong (upper tail 0.0105). At 192, margin gained 72 and lost 14 versus direct, just one net correct below #9. This secondary result suggests confidence can be more useful for identifying a small group safe to answer immediately than for selecting half the workload for reasoning. It does not establish measured savings or generalization. Fresh regrouped runs may change the answers.
