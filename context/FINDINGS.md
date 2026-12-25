@@ -69,3 +69,9 @@ These are dataset labels. They do not establish whether more reasoning helps Qwe
 Experiment 7 produced exactly one valid choice on all 256 development questions. The working sample had 9 correct among 40 capped traces and 143 among 215 natural closes. Every archived answer ID matched the scored letter.
 ### Counterevidence
 One seed and prompt. The difference by termination type is observational. Earlier runs used a different prompt and cannot isolate how many past failures this protocol would have prevented.
+
+## Shorter thinking can save more batch energy than its token reduction
+### Evidence
+In #9 versus #7, working-screen mean tokens fell 38.37% and GPU energy fell 61.04%. Accuracy fell 4.71 points. The answer pass reused 28.9% of its input tokens at 12K versus 10.6% at 32K.
+### Counterevidence
+One seed on one L40S at batch 64. Concurrent requests, cache pressure and long tails differ at batch 1. The comparison cannot isolate those effects.

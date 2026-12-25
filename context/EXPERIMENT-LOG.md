@@ -146,3 +146,18 @@ Measure direct inference under the same answer constraint as thinking and includ
 Every question returned one valid letter. Zero invalid or truncated. No reasoning, caps or repairs. As in #7, sum measured NVML deltas for 255 and the isolated item for descriptive full totals. The separate 0.103 s measurement is especially sensitive to meter resolution. Verified private archive counts (255+1), checksums, IDs, choices, answer scores and energy. See results/9B-single-b64-{screen255,item149}-off-1.json.
 ### Analysis of Results
 Thinking gained 84 answers and lost 15 on the working screen, with 68 both correct and 88 both wrong. Direct inference is far below 54%, so its high APJ does not qualify. The 32K thinking baseline remains the reference pending the prespecified shorter budget comparison.
+
+## Experiment 9: Plain 9B with 12,288 reasoning tokens
+### Experiment
+84c1869, bench.py unchanged since 0a41133. Same Qwen3.5-9B (100%, 4B 0%), BF16 vLLM 0.19.1, L40S 2fe3b69a, batch 64, order, boxed protocol, seed 20261225 and sampler as #7. Only the reasoning limit changes. Smoke passed 64/64 valid with 36 caps and 0 premature EOS.
+### Reasoning for choices
+The 12K comparison was fixed from Lorup Figure 3 before seeing the 32K result. A shorter plain setting that clears 54% competes directly for baseline status. Use measured generations at each cap, counting prefill, answer work and idle draw.
+### Results
+| Development sample | Correct | Accuracy | J/question | APJ | Seconds | Caps |
+|---|---:|---:|---:|---:|---:|---:|
+| Working, excluding 149 post hoc | 140/255 | 54.90% | 3446.090 | 0.00015932 | 3299.30 | 136 |
+| Full, including isolated 149 | 141/256 | 55.08% | 3692.245 | 0.00014917 | 3521.90 | 136 |
+
+Zero invalid or premature EOS. All responses verified locally (510+2 records), including 68/136 correct after a cap and 72/119 after a natural close on the working screen. Mean 9727.82 tokens there, 734,976 of 2,544,129 answer prefill tokens cached. See results/9B-single-b64-{screen255,item149}-on-12288.json. Full totals sum two metered jobs as in #7.
+### Analysis of Results
+Relative to #7 on the 255 items, 137 correct in both, 100 wrong in both, 15 losses and 3 gains. Accuracy fell 4.71 points. Mean tokens fell 38.37% and energy fell 61.04%, giving 2.364 times the APJ. The difference between token and energy reductions may reflect the cost of a few long requests per batch and cache reuse. No batch-1 inference from this result. This plain setting clears the provisional threshold by just 0.90 points and becomes the reference. Its loss is substantial and no stretch-goal success is claimed.
