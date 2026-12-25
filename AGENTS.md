@@ -7,7 +7,7 @@ Prioritize improvements that transfer from batch 64 to batch 1. Favor reducing w
 Maximize accuracy per joule (APJ) of a system built around Qwen 3.5 9B on SuperGPQA. The 54% accuracy target is provisional and adjustable. Establish and report the seeded plain Qwen 3.5 9B thinking baseline regardless of accuracy before deciding on any revised threshold. You may combine existing techniques or develop new ones.
 
 First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with thinking on and off (reported thinking baseline: 58.2). Once the threshold is settled, the method to beat is the most efficient plain setting that reaches it.
-Use seeded random sampling for both plain baselines and matched methods. Retain greedy measurements as diagnostics.
+Use seeded random sampling for reasoning in plain baselines and matched methods. Use deterministic, penalty-free decoding for the one-token final choice. Keep historical fully greedy reasoning runs as diagnostics.
 
 # Time Contraints
 Keep in mind that you have until 12/25/26 @ 7:00 AM Hawaii Time to acheive results. Keep this in mind when deciding how training/evaluation runs should be.

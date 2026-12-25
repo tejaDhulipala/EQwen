@@ -14,6 +14,7 @@ from test_bench import Tokenizer, result
 
 class TestRetention(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("bench.structured_choice", side_effect=lambda choices: choices))
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)

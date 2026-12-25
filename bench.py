@@ -47,40 +47,79 @@ def response_archive(label, rows, stages, revision, root=Path(".work/responses")
         print("RESPONSES", info, flush=True)
 
 
+def answer_format(tok, count, thinking):
+    """Split the cue and valid choices at an actual tokenizer boundary."""
+    letters = list("ABCDEFGHIJ"[:count])
+    bare = letter_ids(tok, count)
+    if not thinking:
+        return [], letters, bare
+
+    cue_text = "\n\nAnswer: "
+    encode = lambda text: tok.encode(text, add_special_tokens=False)
+    full = [encode(cue_text + letter) for letter in letters]
+    cue = encode(cue_text)
+    if any(ids != cue + [token] for ids, token in zip(full, bare)):
+        # Qwen joins the leading space to the letter (e.g. " A" is token 357).
+        cue = encode(cue_text[:-1])
+    choices = [tok.decode([ids[-1]]) for ids in full]
+    allowed = [ids[-1] for ids in full]
+    for letter, choice, token, ids in zip(letters, choices, allowed, full, strict=True):
+        if (choice not in (letter, " " + letter) or encode(choice) != [token]
+                or ids != cue + [token] or tok.decode(ids) != cue_text + letter):
+            raise ValueError(f"Invalid one-token answer boundary for {letter}")
+    return cue, choices, allowed
+
+
+def close_reasoning(out, close, eos):
+    """Return a repaired copy for prefill, leaving archived output untouched."""
+    ids = list(out.token_ids)
+    if ids and ids[-1] == close:
+        return ids, "natural"
+    if out.finish_reason not in ("stop", "length"):
+        raise ValueError(f"Unexpected reasoning termination: {out.finish_reason}")
+    if ids and ids[-1] == eos:
+        ids.pop()
+    if not ids or ids[-1] != close:
+        ids.append(close)
+    return ids, "capped" if out.finish_reason == "length" else "early_stop"
+
+
+def structured_choice(choices):
+    from vllm.sampling_params import StructuredOutputsParams
+    return StructuredOutputsParams(choice=choices)
+
+
 def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
     if mode not in {"on", "off"} or limit < 1 or (mode == "off" and limit != 1):
         raise ValueError("Use off-1 or on-N with a positive reasoning budget")
     counts = {len(r["options"]) for r in rows}
     if len(counts) != 1:
         raise ValueError("Mixed option counts require per-request allowlists")
-    allowed = letter_ids(tok, counts.pop())
-    shared = dict(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5, seed=20261225)
+    cue, choices, allowed = answer_format(tok, counts.pop(), mode=="on")
     inputs = [tok.apply_chat_template([dict(role="user", content=prompt(r, mode))],
               enable_thinking=mode=="on", tokenize=False, add_generation_prompt=True) for r in rows]
     lengths = [0] * len(rows)
-    capped = [False] * len(rows)
+    endings = ["off"] * len(rows)
     if mode == "on":
         close = tok.convert_tokens_to_ids("</think>")
         if tok.encode("</think>", add_special_tokens=False) != [close]:
             raise ValueError("Expected one thinking delimiter token")
-        params = sampling(**shared, max_tokens=limit, stop_token_ids=[close])
+        params = sampling(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
+                          seed=20261225, max_tokens=limit, stop_token_ids=[close])
         traces = llm.generate(inputs, params, use_tqdm=True)
         if capture:
             capture("reasoning", rows, (res.outputs[0] for res in traces))
         inputs = []
-        cue = tok.encode(chr(10)*2 + "Answer:", add_special_tokens=False)
         for i, res in enumerate(traces):
             out = res.outputs[0]
-            ids = list(out.token_ids)
-            lengths[i] = len(ids)
-            if not ids or ids[-1] != close:
-                if out.finish_reason != "length":
-                    raise ValueError("Unexpected stop before reasoning delimiter")
-                capped[i] = True
-                ids.append(close)
+            lengths[i] = len(out.token_ids)
+            ids, endings[i] = close_reasoning(out, close, tok.eos_token_id)
             inputs.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
-    # Both passes, including a second prefill when thinking, stay inside the meter.
-    params = sampling(**shared, max_tokens=1, allowed_token_ids=allowed)
+
+    # A space alone could be a valid grammar prefix. Only allow complete choices.
+    params = sampling(temperature=0.0, presence_penalty=0.0, frequency_penalty=0.0,
+                      repetition_penalty=1.0, max_tokens=1, allowed_token_ids=allowed,
+                      structured_outputs=structured_choice(choices))
     results = llm.generate(inputs, params, use_tqdm=True)
     if capture:
         capture("answer", rows, (res.outputs[0] for res in results))
@@ -89,8 +128,10 @@ def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
         ids = list(res.outputs[0].token_ids)
         if len(ids) != 1 or ids[0] not in allowed:
             raise ValueError("Expected one valid option token")
-        output.append(dict(uuid=r["uuid"], answer=tok.decode(ids), tokens=lengths[i]+1,
-                           answer_tokens=1, capped=capped[i], answer_prefill=len(res.prompt_token_ids)))
+        output.append(dict(uuid=r["uuid"], answer=tok.decode(ids).strip(), tokens=lengths[i]+1,
+                           answer_tokens=1, capped=endings[i]=="capped", reasoning_end=endings[i],
+                           answer_prefill=len(res.prompt_token_ids),
+                           answer_cached_tokens=getattr(res, "num_cached_tokens", None)))
     return output
 
 
@@ -106,13 +147,16 @@ def main(model, batch, *jobs):
     def meter():
         return nv.nvmlDeviceGetTotalEnergyConsumption(gpu)
     llm = LLM(model="./"+model, dtype="bfloat16", max_model_len=36864, reasoning_config=ReasoningConfig(),
-              max_num_seqs=batch, gpu_memory_utilization=.91, enable_prefix_caching=False,
+              max_num_seqs=batch, gpu_memory_utilization=.91, enable_prefix_caching=True,
               language_model_only=True, seed=20261225, generation_config="vllm")
     tok = llm.get_tokenizer()
     def run(rows, mode, limit, capture=None):
-        if batch == 1:
-            return [constrained_run(llm, tok, SamplingParams, [row], mode, limit, capture)[0] for row in rows]
-        return constrained_run(llm, tok, SamplingParams, rows, mode, limit, capture)
+        # Read out each batch while its reasoning prefixes are still recent.
+        outputs = []
+        for i in range(0, len(rows), batch):
+            outputs.extend(constrained_run(llm, tok, SamplingParams, rows[i:i+batch],
+                                           mode, limit, capture))
+        return outputs
     warm = [dict(question="What is 2+3?",options=["5","6"],uuid="warm")]*batch
     run(warm,"off",1)
     run(warm,"on",32)
@@ -137,6 +181,8 @@ def main(model, batch, *jobs):
                 raise ValueError("Smoke test failures exceed 20%, inspect before scaling up")
         path = Path(f"{model}-single-b{batch}-{job}")
         assert not path.with_suffix(".json").exists()
+        if not llm.reset_prefix_cache():
+            raise RuntimeError("Could not isolate the job from earlier prefix cache entries")
         print("START",job,time.time(),flush=True)
         stages = ["reasoning", "answer"] if mode=="on" else ["answer"]
         with response_archive(path.name, rows, stages, revision) as capture:
@@ -149,7 +195,12 @@ def main(model, batch, *jobs):
         n=len(rows)
         acc=sum(x["answer"]==r["answer_letter"] for x,r in zip(outputs,rows,strict=True))/n
         jq=(b-a)/1000/n
-        metrics=dict(revision=revision,batch=batch,job=job,model=model,n=n,accuracy=acc,jq=jq,apj=acc/jq,seconds=elapsed,
+        hits = [x["answer_cached_tokens"] for x in outputs]
+        metrics=dict(prefix_caching=True, answer_temperature=0.0, answer_presence_penalty=0.0,
+                     early_stops=sum(x["reasoning_end"]=="early_stop" for x in outputs),
+                     answer_prompt_tokens=sum(x["answer_prefill"] for x in outputs),
+                     answer_cached_tokens=None if None in hits else sum(hits),
+                     revision=revision,batch=batch,job=job,model=model,n=n,accuracy=acc,jq=jq,apj=acc/jq,seconds=elapsed,
                      gpu=nv.nvmlDeviceGetUUID(gpu),start_mj=a,end_mj=b,
                      invalid=sum(x["answer"] is None for x in outputs),
                      answer_tokens=sum(x["answer_tokens"] for x in outputs),
