@@ -63,3 +63,9 @@ The working screen has 226 ten-option questions and 29 with fewer choices. Count
 
 ### Counterevidence
 These are dataset labels. They do not establish whether more reasoning helps Qwen. In experiments 5 and 6 the one-draw hindsight union was (51 + 71 + 27)/255 = 58.43%. This is diagnostic only. The 49 failed thinking outputs and one sample per mode make this unreliable as a forecast. The joint outcomes with the corrected decoder are unknown.
+
+## Constrained answers preserve valid choices at the reasoning cap
+### Evidence
+Experiment 7 produced exactly one valid choice on all 256 development questions. The working sample had 9 correct among 40 capped traces and 143 among 215 natural closes. Every archived answer ID matched the scored letter.
+### Counterevidence
+One seed and prompt. The difference by termination type is observational. Earlier runs used a different prompt and cannot isolate how many past failures this protocol would have prevented.

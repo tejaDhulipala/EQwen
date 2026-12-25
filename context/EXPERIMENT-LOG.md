@@ -114,3 +114,20 @@ On the 255 shared items, both modes were correct on 51, only thinking on 71, onl
 Thinking gained 17.25 percentage points on the working subset. The full measured run used substantially more energy than direct generation and fell below the provisional target. The measured score includes format failures. The one-token final-answer requirement arrived during this run and applies prospectively to both modes. No local-use claim or holdout evaluation.
 
 Post-run diagnostic. The parser accepted 207/256 responses, 123 correct (59.42% conditional accuracy). That denominator selects for completion and format compliance, so it cannot replace the measured score. A score rounding to 58.2% requires 149/256, or 26 additional correct responses. Even if all 24 normally stopped invalid responses were correct, that alone would yield at most 147/256 (57.42%). Only aggregate results were retained locally, so the 24 responses cannot be independently rescored from the saved files.
+
+## Experiment 7: Seeded boxed 9B thinking baseline
+### Experiment
+0a4113301ad4e68a8ab867b19b487386bd4de4db, Qwen3.5-9B c2022362 100%, 4B 0%, vLLM 0.19.1 BF16 on Secure L40S 2fe3b69a. Fixed seed 20261225 for screen, engine and sampling. Temperature 1, top-p .95, top-k 20, presence 1.5, 32,768 reasoning tokens. Boxed instruction followed by a single greedy structured choice with no penalties. Batch 64 in fixed groups with prefix caching, reset at job boundaries. Meter includes all answer prefill. Full smoke passed with 64 valid choices.
+### Reasoning for choices
+Establish the requested seeded baseline independently of any threshold change. In experiment 6, unfinished reasoning and rejected free text counted as failures. The new protocol asks for a letter even after a cap. The prompt, scheduling, cache and physical card also changed.
+### Results
+| Development sample | Correct | Accuracy | J/question | APJ | Seconds | Caps |
+|---|---:|---:|---:|---:|---:|---:|
+| Working, excluding 149 post hoc | 152/255 | 59.61% | 8845.424 | 0.00006739 | 9229.64 | 40 |
+| Full, including isolated 149 | 153/256 | 59.77% | 9071.496 | 0.00006588 | 9452.23 | 40 |
+
+All 256 valid, zero premature EOS repairs. Working mean 15,784.76 generated tokens including the letter. Answer pass reused 433,488 of 4,088,555 input tokens. Natural closes yielded 143/215 correct and caps 9/40. These groups ran concurrently and have no separate energy measurement.
+
+The 255 working items ran as 64+64+64+63. Item 149 was excluded based on historical direct output length and measured alone with the same engine limit. Full totals sum the two NVML deltas and durations. This includes an isolated request and does not estimate four full batches. Summaries in results/9B-single-b64-{screen255,item149}-on-32768.json. Verified checksums and counts of both private archives (510+2 records), token IDs, ordered questions, scores, endings and energy.
+### Analysis of Results
+The working score exceeds the provisional 54% threshold. Keep it unchanged. This is a development baseline, with no holdout or batch-1 conclusion. Changes from experiment 6 cannot be attributed to formatting alone. Only paired measurements on this card will be used to assess efficiency.
