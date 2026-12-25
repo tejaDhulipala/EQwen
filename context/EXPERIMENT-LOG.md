@@ -61,3 +61,13 @@ Estimate how smaller batches affect research time for a local deployment. Fixed 
 Prefixes have no answer, accuracy or APJ. All direct results fall below threshold.
 ### Analysis of Results
 At 2,000 tokens per question, estimated 1,000-question times are 27, 40, 64, 114, 218 and 770 minutes respectively. These single-pass projections include prompt processing in the measured rate and omit startup. Long-context costs and early stops may change them. See issue #1 for the decision. Batch-1 savings must be measured separately on matched runs.
+
+## Experiment 4: Seeded sampled 9B direct baseline
+### Experiment
+a21e3805ca2179d9c29899731c0b2d868af1910c, plain thinking disabled, L40S e85dc6a1 vLLM BF16 batch 64. Fixed screen 256, engine and sampling seed 20261225. Temperature 1, top-p 0.95, top-k 20, presence penalty 1.5, 8192 token cap. 9B 100%, 4B 0%. Full direct smoke passed.
+### Reasoning for choices
+Measure direct responses with reproducible sampling under the shared model-card reasoning settings.
+### Results
+79/256 (30.86%), 27.706 J/question, 0.011138 APJ, 22.36 seconds, no invalid or truncated replies. See results/9B-b64-screen-off-8192.json. 255 outputs used two tokens each and one used 715.
+### Analysis of Results
+Below threshold. The single long answer accounted for 58% of generated tokens and its energy is included. Remeasure with the same increased cap as the next thinking baseline. The 8192 thinking smoke had 35 length stops so it did not advance.

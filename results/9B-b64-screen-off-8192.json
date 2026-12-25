@@ -1,0 +1,17 @@
+{
+  "revision": "b03ede2923529c1d1cc7a0fee4befd44bb17742693e382f5f58734357b819bc6",
+  "batch": 64,
+  "job": "screen-off-8192",
+  "model": "9B",
+  "n": 256,
+  "accuracy": 0.30859375,
+  "jq": 27.7058046875,
+  "apj": 0.011138234513694813,
+  "seconds": 22.36360314209014,
+  "gpu": "GPU-e85dc6a1-e064-21fd-7f99-b9cd6524e4ab",
+  "start_mj": 305234649229,
+  "end_mj": 305241741915,
+  "invalid": 0,
+  "truncated": 0,
+  "mean_tokens": 4.78515625
+}
