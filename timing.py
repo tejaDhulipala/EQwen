@@ -1,5 +1,5 @@
 """Fixed-work timing pilot. Decode prefixes are not answer attempts."""
-from bench import prompt, parse
+from bench import prompt, parse, letter_ids
 import time, json, math
 from pathlib import Path
 
@@ -20,7 +20,8 @@ def main():
     def measure(batch,on):
         data=rows[:64] if on else rows
         n=len(data)
-        params=SamplingParams(temperature=0,max_tokens=96 if on else 8192,
+        params=SamplingParams(temperature=1, top_k=20, top_p=.95, presence_penalty=1.5, seed=20261225,
+                              max_tokens=96 if on else 1, allowed_token_ids=None if on else letter_ids(tok,10),
                               min_tokens=96 if on else 0,skip_special_tokens=False,
                               logprobs=None if on else 1)
         a=meter()

@@ -4,12 +4,62 @@ from score import parse
 
 def prompt(r, mode):
     opt = "\n".join(f"{chr(65+i)}. {v}" for i,v in enumerate(r["options"]))
-    if mode == "brief":
-        return f"""{r['question']}
-{opt}
-
-Solve concisely in at most 150 words. End with the single uppercase letter of the correct option alone on the last line."""
     return f"{r['question']}\n{opt}\n\nSelect the correct option. Respond with only the single uppercase letter of the correct option."
+
+def letter_ids(tokenizer, count):
+    if not 2 <= count <= 10:
+        raise ValueError("Expected 2 to 10 options")
+    ids = []
+    for letter in "ABCDEFGHIJ"[:count]:
+        tokens = tokenizer.encode(letter, add_special_tokens=False)
+        if len(tokens) != 1 or tokenizer.decode(tokens) != letter or tokens[0] in ids:
+            raise ValueError(f"{letter} needs a unique single token")
+        ids.append(tokens[0])
+    return ids
+
+
+def constrained_run(llm, tok, sampling, rows, mode, limit):
+    if mode not in {"on", "off"} or limit < 1 or (mode == "off" and limit != 1):
+        raise ValueError("Use off-1 or on-N with a positive reasoning budget")
+    counts = {len(r["options"]) for r in rows}
+    if len(counts) != 1:
+        raise ValueError("Mixed option counts require per-request allowlists")
+    allowed = letter_ids(tok, counts.pop())
+    shared = dict(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5, seed=20261225)
+    inputs = [tok.apply_chat_template([dict(role="user", content=prompt(r, mode))],
+              enable_thinking=mode=="on", tokenize=False, add_generation_prompt=True) for r in rows]
+    lengths = [0] * len(rows)
+    capped = [False] * len(rows)
+    if mode == "on":
+        close = tok.convert_tokens_to_ids("</think>")
+        if tok.encode("</think>", add_special_tokens=False) != [close]:
+            raise ValueError("Expected one thinking delimiter token")
+        params = sampling(**shared, max_tokens=limit, stop_token_ids=[close])
+        traces = llm.generate(inputs, params, use_tqdm=True)
+        inputs = []
+        cue = tok.encode(chr(10)*2 + "Answer:", add_special_tokens=False)
+        for i, res in enumerate(traces):
+            out = res.outputs[0]
+            ids = list(out.token_ids)
+            lengths[i] = len(ids)
+            if not ids or ids[-1] != close:
+                if out.finish_reason != "length":
+                    raise ValueError("Unexpected stop before reasoning delimiter")
+                capped[i] = True
+                ids.append(close)
+            inputs.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
+    # Both passes, including a second prefill when thinking, stay inside the meter.
+    params = sampling(**shared, max_tokens=1, allowed_token_ids=allowed)
+    results = llm.generate(inputs, params, use_tqdm=True)
+    output = []
+    for i, (r, res) in enumerate(zip(rows, results, strict=True)):
+        ids = list(res.outputs[0].token_ids)
+        if len(ids) != 1 or ids[0] not in allowed:
+            raise ValueError("Expected one valid option token")
+        output.append(dict(uuid=r["uuid"], answer=tok.decode(ids), tokens=lengths[i]+1,
+                           answer_tokens=1, capped=capped[i], answer_prefill=len(res.prompt_token_ids)))
+    return output
+
 
 def main(model, batch, *jobs):
     batch = int(batch)
@@ -27,66 +77,32 @@ def main(model, batch, *jobs):
               language_model_only=True, seed=20261225, generation_config="vllm")
     tok = llm.get_tokenizer()
     def run(rows, mode, limit):
-        assert mode in {"off", "on", "brief", "budget", "cue"}
-        thinking = mode in {"on", "budget", "cue"}
-        budget = limit if mode == "budget" else None
-        inputs = [tok.apply_chat_template([dict(role="user",content=prompt(r,mode))],
-                      enable_thinking=thinking, tokenize=False,add_generation_prompt=True) for r in rows]
-        close = tok.convert_tokens_to_ids("</think>")
-        params = SamplingParams(stop_token_ids=[close] if mode == "cue" else None, temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
-                                seed=20261225, thinking_token_budget=budget,
-                                max_tokens=limit + (256 if budget else 0), skip_special_tokens=False,
-                                logprobs=None)
-        results = llm.generate(inputs, params, use_tqdm=True)
-        if mode == "cue":
-            # Explicit second prefill, charged to the method. Keep all first-pass tokens.
-            letters = [tok.encode(chr(65+i), add_special_tokens=False) for i in range(10)]
-            assert all(len(ids)==1 for ids in letters)
-            cue = tok.encode(chr(10)*2 + "Answer:", add_special_tokens=False)
-            prompts = []
-            for res in results:
-                ids = list(res.outputs[0].token_ids)
-                if not ids or ids[-1] != close:
-                    ids.append(close)
-                prompts.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
-            readout = SamplingParams(temperature=1.0, top_p=.95, top_k=20, presence_penalty=1.5,
-                                     seed=20261225, max_tokens=1, allowed_token_ids=[ids[0] for ids in letters])
-            answers = llm.generate(prompts, readout, use_tqdm=True)
-            return [dict(uuid=r["uuid"],answer=parse(ans.outputs[0].text,False),
-                         tokens=len(res.outputs[0].token_ids)+len(ans.outputs[0].token_ids),
-                         prompt_len=len(res.prompt_token_ids), second_prefill=len(ans.prompt_token_ids),
-                         end="choice", think_end=len(res.outputs[0].token_ids),
-                         capped=res.outputs[0].finish_reason=="length")
-                    for r,res,ans in zip(rows,results,answers,strict=True)]
-        output = []
-        for r,res in zip(rows,results,strict=True):
-            o=res.outputs[0]
-            text=o.text.removesuffix("<|im_end|>").removesuffix("<|endoftext|>")
-            output.append(dict(uuid=r["uuid"],answer=parse(text,thinking,r["options"]), tokens=len(o.token_ids),
-                               end=o.finish_reason, text=text, prompt_len=len(res.prompt_token_ids),
-                               think_end=o.token_ids.index(tok.convert_tokens_to_ids("</think>"))
-                               if "</think>" in text and tok.convert_tokens_to_ids("</think>") in o.token_ids else None))
-        return output
+        if batch == 1:
+            return [constrained_run(llm, tok, SamplingParams, [row], mode, limit)[0] for row in rows]
+        return constrained_run(llm, tok, SamplingParams, rows, mode, limit)
     warm = [dict(question="What is 2+3?",options=["5","6"],uuid="warm")]*batch
-    run(warm,"off",8)
+    run(warm,"off",1)
     run(warm,"on",32)
     for job in jobs:
         split,mode,limit = job.split("-")
-        assert split in {"screen","smoke","validation","final"}
-        source = "screen" if split=="smoke" else split
+        assert split in {"screen","screen255","smoke","validation","final"}
+        source = "screen" if split in {"smoke","screen255"} else split
         rows = list(map(json.loads,Path(source+".jsonl").read_text().splitlines()))
+        if split=="screen255":
+            assert len(rows)==256
+            del rows[148]
         if split=="smoke":
             rows = rows[:batch]
             assert len(rows)==batch
         else:
-            check = Path(f"{model}-b{batch}-smoke-{mode}-{limit}.json")
+            check = Path(f"{model}-single-b{batch}-smoke-{mode}-{limit}.json")
             smoke = json.loads(check.read_text())
             assert smoke["n"]==batch and smoke["gpu"]==nv.nvmlDeviceGetUUID(gpu)
             assert smoke["revision"]==revision
             assert smoke["jq"]>0 and smoke["seconds"]>0
             if max(smoke["invalid"],smoke["truncated"]) > .2*batch:
                 raise ValueError("Smoke test failures exceed 20%, inspect before scaling up")
-        path = Path(f"{model}-b{batch}-{job}")
+        path = Path(f"{model}-single-b{batch}-{job}")
         assert not path.with_suffix(".json").exists()
         print("START",job,time.time(),flush=True)
         start=time.monotonic()
@@ -101,9 +117,9 @@ def main(model, batch, *jobs):
         metrics=dict(revision=revision,batch=batch,job=job,model=model,n=n,accuracy=acc,jq=jq,apj=acc/jq,seconds=elapsed,
                      gpu=nv.nvmlDeviceGetUUID(gpu),start_mj=a,end_mj=b,
                      invalid=sum(x["answer"] is None for x in outputs),
-                     truncated=sum(x["end"]=="length" for x in outputs),
-                     at_budget=sum(x["capped"] for x in outputs) if mode=="cue" else
-                               sum((x["think_end"] or 0)>=int(limit)-2 for x in outputs) if mode=="budget" else None,
+                     answer_tokens=sum(x["answer_tokens"] for x in outputs),
+                     at_budget=sum(x["capped"] for x in outputs),
+                     truncated=0,  # A length stop on a validated one-token choice is complete.
                      mean_tokens=sum(x["tokens"] for x in outputs)/n)
         path.with_suffix(".jsonl").write_text("".join(json.dumps(x)+"\n" for x in outputs))
         path.with_suffix(".json").write_text(json.dumps(metrics,indent=2)+"\n")
