@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 02:04 UTC
+Last updated: 2026-12-25 02:14 UTC
 
 ## Threshold and baseline
 54% SuperGPQA. 9B off screen 32.03%, 7.946 J/q (#1), on 5.08%, 1979.883 J/q (#2) compromised by truncation and parsing. Reserve 1000 final questions, seed 20261225.
@@ -15,14 +15,16 @@ None
 
 ## Running now
 9B batch 64 seeded smoke a21e380 finished. 35/64 truncated and invalid at 8192, do not scale this thinking cap. L40S rfpbceuuhb3rfk.
-Seeded 9B direct screen #4 30.86%, 27.706 J per question. Awaiting authorization for revised upload.
+Seeded 9B direct screen #4 30.86%, 27.706 J per question. User approved EQwen code and splits to this verified pod. 384cd1e staged as budget_eval.py, SHA checked.
 Running PID 6267 smallsmoke.log runs 4B 64 smoke-off-14336 smoke-on-14336 after direct screen, existing code.
+Queued PID 7799 mediumsmoke.log 9B batch 64 off and on at 14336 using a21e380 following 4B.
+Queued PID 8604 long.log after 7799 using budget_queue.sh and budget_launch.sh (launch wrappers pointing to budget_eval.py). 9B 64 smoke off 32768, brief 1536, budget 1024, on 32768. Use source .work/slower for intermittent SSH timeouts.
 
 ## Cloud resources
-Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $0.99 spent, $14.01 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
+Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $1.17 spent, $13.83 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
 
 ## Next steps
-1. Check smallsmoke.log. Next smoke seeded 9B off and on at 32768, brief explicit reasoning and native vLLM thinking budget. Greedy is diagnostic only. Research batch 64, local batch 1.
+1. Inspect all smoke summaries. Pick a matched cap with low truncation for both models and scale seeded baselines. Greedy is diagnostic only. Research batch 64, local batch 1.
 2. Measure both 4B baselines. Prioritize reducing generated tokens on individual questions. Verify transfer to batch 1.
 3. Confirm frozen candidate and baselines on untouched final set before 17:00 UTC.
 
