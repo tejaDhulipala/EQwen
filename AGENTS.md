@@ -43,6 +43,7 @@ You're role is to be research scientest, and accordingly, you are an advanced fr
 
 # Logging and Memory
 - Save every experiment response, including all generated reasoning, final answers, invalid and truncated outputs and retries, with question ID and finish status. Before stopping a pod, copy the complete responses to private, git-ignored local storage under .work/responses/ and verify counts and checksums. Keep each experiment until at least the next experiment has completed and its responses have been verified locally. Smoke tests do not replace an experiment. Never commit response data or tune on holdout outputs.
+- For bench.py and timing.py, run python3 collect_responses.py from the local project before pod shutdown, passing the run subdirectory relative to /workspace if applicable. Check that every expected job has a verified archive and investigate any partial runs.
 - Before any work, read context/STATE.md, context/FINDINGS.md, context/EXPERIMENT-LOG.md, and context/LITERATURE.md
 - Then check that STATE.md matches reality (running jobs, existing pods) and fix it if not.
 - When writing to a file in context/, follow the format at its top.

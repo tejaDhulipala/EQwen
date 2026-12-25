@@ -1,5 +1,7 @@
 import json, time, sys, hashlib
 from pathlib import Path
+from contextlib import contextmanager
+import gzip
 from score import parse
 
 def prompt(r, mode):
@@ -18,7 +20,34 @@ def letter_ids(tokenizer, count):
     return ids
 
 
-def constrained_run(llm, tok, sampling, rows, mode, limit):
+@contextmanager
+def response_archive(label, rows, stages, revision, root=Path(".work/responses")):
+    """Keep raw outputs even on validation failure. Serialize outside the meter."""
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = root / f"{time.time_ns()}-{label}.jsonl.gz"
+    records = []
+    def capture(stage, items, outputs):
+        for row, out in zip(items, outputs, strict=True):
+            records.append((row["uuid"], stage, out))
+
+    complete = False
+    try:
+        yield capture
+        complete = True
+    finally:
+        with gzip.open(path, "xt", encoding="utf-8") as f:
+            for uid, stage, out in records:
+                print(json.dumps(dict(uuid=uid, stage=stage, text=out.text,
+                                      token_ids=list(out.token_ids), finish_reason=out.finish_reason,
+                                      stop_reason=out.stop_reason), ensure_ascii=False), file=f)
+        info = dict(file=path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    revision=revision, stages=stages, questions=len(rows), records=len(records),
+                    complete=complete and len(records)==len(rows)*len(stages))
+        path.with_suffix(".meta").write_text(json.dumps(info)+chr(10))
+        print("RESPONSES", info, flush=True)
+
+
+def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
     if mode not in {"on", "off"} or limit < 1 or (mode == "off" and limit != 1):
         raise ValueError("Use off-1 or on-N with a positive reasoning budget")
     counts = {len(r["options"]) for r in rows}
@@ -36,6 +65,8 @@ def constrained_run(llm, tok, sampling, rows, mode, limit):
             raise ValueError("Expected one thinking delimiter token")
         params = sampling(**shared, max_tokens=limit, stop_token_ids=[close])
         traces = llm.generate(inputs, params, use_tqdm=True)
+        if capture:
+            capture("reasoning", rows, (res.outputs[0] for res in traces))
         inputs = []
         cue = tok.encode(chr(10)*2 + "Answer:", add_special_tokens=False)
         for i, res in enumerate(traces):
@@ -51,6 +82,8 @@ def constrained_run(llm, tok, sampling, rows, mode, limit):
     # Both passes, including a second prefill when thinking, stay inside the meter.
     params = sampling(**shared, max_tokens=1, allowed_token_ids=allowed)
     results = llm.generate(inputs, params, use_tqdm=True)
+    if capture:
+        capture("answer", rows, (res.outputs[0] for res in results))
     output = []
     for i, (r, res) in enumerate(zip(rows, results, strict=True)):
         ids = list(res.outputs[0].token_ids)
@@ -76,10 +109,10 @@ def main(model, batch, *jobs):
               max_num_seqs=batch, gpu_memory_utilization=.91, enable_prefix_caching=False,
               language_model_only=True, seed=20261225, generation_config="vllm")
     tok = llm.get_tokenizer()
-    def run(rows, mode, limit):
+    def run(rows, mode, limit, capture=None):
         if batch == 1:
-            return [constrained_run(llm, tok, SamplingParams, [row], mode, limit)[0] for row in rows]
-        return constrained_run(llm, tok, SamplingParams, rows, mode, limit)
+            return [constrained_run(llm, tok, SamplingParams, [row], mode, limit, capture)[0] for row in rows]
+        return constrained_run(llm, tok, SamplingParams, rows, mode, limit, capture)
     warm = [dict(question="What is 2+3?",options=["5","6"],uuid="warm")]*batch
     run(warm,"off",1)
     run(warm,"on",32)
@@ -105,11 +138,13 @@ def main(model, batch, *jobs):
         path = Path(f"{model}-single-b{batch}-{job}")
         assert not path.with_suffix(".json").exists()
         print("START",job,time.time(),flush=True)
-        start=time.monotonic()
-        a=meter()
-        outputs=run(rows,mode,int(limit))
-        b=meter()
-        elapsed=time.monotonic()-start
+        stages = ["reasoning", "answer"] if mode=="on" else ["answer"]
+        with response_archive(path.name, rows, stages, revision) as capture:
+            start=time.monotonic()
+            a=meter()
+            outputs=run(rows,mode,int(limit),capture)
+            b=meter()
+            elapsed=time.monotonic()-start
         assert b>a
         n=len(rows)
         acc=sum(x["answer"]==r["answer_letter"] for x,r in zip(outputs,rows,strict=True))/n

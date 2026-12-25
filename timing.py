@@ -1,6 +1,6 @@
 """Fixed-work timing pilot. Decode prefixes are not answer attempts."""
-from bench import prompt, parse, letter_ids
-import time, json, math
+from bench import prompt, parse, letter_ids, response_archive
+import time, json, hashlib
 from pathlib import Path
 
 def main():
@@ -24,16 +24,20 @@ def main():
                               max_tokens=96 if on else 1, allowed_token_ids=None if on else letter_ids(tok,10),
                               min_tokens=96 if on else 0,skip_special_tokens=False,
                               logprobs=None if on else 1)
-        a=meter()
-        t=time.monotonic()
-        inputs=[render(r,on) for r in data]
-        answers=[]
-        for i in range(0,n,batch):
-            output=llm.generate(inputs[i:i+batch],params,use_tqdm=False)
-            answers.extend(o.outputs[0] for o in output)
-        correct=None if on else sum(parse(o.text.removesuffix("<|im_end|>").removesuffix("<|endoftext|>"),False)==r["answer_letter"] for o,r in zip(answers,data,strict=True))
-        elapsed=time.monotonic()-t
-        b=meter()
+        stage = "prefix96" if on else "answer"
+        revision = hashlib.sha256(Path(__file__).read_bytes()+Path("bench.py").read_bytes()).hexdigest()
+        with response_archive(f"timing-b{batch}-{stage}", data, [stage], revision) as capture:
+            a=meter()
+            t=time.monotonic()
+            inputs=[render(r,on) for r in data]
+            answers=[]
+            for i in range(0,n,batch):
+                output=llm.generate(inputs[i:i+batch],params,use_tqdm=False)
+                capture(stage, data[i:i+batch], (o.outputs[0] for o in output))
+                answers.extend(o.outputs[0] for o in output)
+            correct=None if on else sum(parse(o.text.removesuffix("<|im_end|>").removesuffix("<|endoftext|>"),False)==r["answer_letter"] for o,r in zip(answers,data,strict=True))
+            elapsed=time.monotonic()-t
+            b=meter()
         assert len(answers)==n and b>a
         tokens=sum(len(o.token_ids) for o in answers)
         if on: assert tokens==96*n

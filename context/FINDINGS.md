@@ -41,3 +41,9 @@ One screen and one seed. Changing the decoder can affect generation. No one-toke
 Experiments 5 and 6 used one seeded vLLM session. Thinking recovered 71 answers missed by direct sampling and lost 27. Of 256 questions, 25 ran out of tokens and 24 additional normally completed replies failed parsing.
 ### Counterevidence
 One development screen. The result cannot establish performance under constrained final answers or on the holdout.
+
+## Earlier rejected replies contained extractable choices
+### Evidence
+An offline audit of the 53 normally stopped responses rejected in experiment 2 found more than one character after trimming the final answer in all 53. The later parser extracted a choice for all 53 without consulting the answer key. This checks extraction only and does not replace the logged score.
+### Counterevidence
+Experiment 6 already used the revised parser. Its 24 rejected normal replies are unavailable, so the earlier recovery rate cannot be applied to them.
