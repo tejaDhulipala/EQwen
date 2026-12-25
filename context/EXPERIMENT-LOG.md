@@ -131,3 +131,18 @@ All 256 valid, zero premature EOS repairs. Working mean 15,784.76 generated toke
 The 255 working items ran as 64+64+64+63. Item 149 was excluded based on historical direct output length and measured alone with the same engine limit. Full totals sum the two NVML deltas and durations. This includes an isolated request and does not estimate four full batches. Summaries in results/9B-single-b64-{screen255,item149}-on-32768.json. Verified checksums and counts of both private archives (510+2 records), token IDs, ordered questions, scores, endings and energy.
 ### Analysis of Results
 The working score exceeds the provisional 54% threshold. Keep it unchanged. This is a development baseline, with no holdout or batch-1 conclusion. Changes from experiment 6 cannot be attributed to formatting alone. Only paired measurements on this card will be used to assess efficiency.
+
+## Experiment 8: Matched direct 9B structured choices
+### Experiment
+7c10125, benchmark unchanged from 0a4113301ad4e68a8ab867b19b487386bd4de4db. Same Qwen3.5-9B (100%, 4B 0%), L40S 2fe3b69a, vLLM BF16, batch 64, seed, cache reset and group boundaries as #7. Thinking disabled, direct letter instruction and one greedy, penalty-free valid choice from the first token. Full direct smoke passed.
+### Reasoning for choices
+Measure direct inference under the same answer constraint as thinking and include all prompt processing. Keep the same fixed exclusion despite eliminating the possibility of long direct outputs.
+### Results
+| Development sample | Correct | Accuracy | J/question | APJ | Seconds |
+|---|---:|---:|---:|---:|---:|
+| Working, excluding 149 post hoc | 83/255 | 32.55% | 7.811 | 0.041671 | 6.180 |
+| Full, including isolated 149 | 83/256 | 32.42% | 7.869 | 0.041203 | 6.284 |
+
+Every question returned one valid letter. Zero invalid or truncated. No reasoning, caps or repairs. As in #7, sum measured NVML deltas for 255 and the isolated item for descriptive full totals. The separate 0.103 s measurement is especially sensitive to meter resolution. Verified private archive counts (255+1), checksums, IDs, choices, answer scores and energy. See results/9B-single-b64-{screen255,item149}-off-1.json.
+### Analysis of Results
+Thinking gained 84 answers and lost 15 on the working screen, with 68 both correct and 88 both wrong. Direct inference is far below 54%, so its high APJ does not qualify. The 32K thinking baseline remains the reference pending the prespecified shorter budget comparison.
