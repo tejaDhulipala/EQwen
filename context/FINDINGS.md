@@ -81,3 +81,9 @@ One seed on one L40S at batch 64. Concurrent requests, cache pressure and long t
 With the same 9B settings and GPU, the 128 margin-selected fresh reasoning answers in #14 differed from #9 on 42 letters. The corresponding counts were 44 for RouteLLM and 35 for random. Among the 61 common margin and random escalations, 18 answers differed. Six of nine net margin wins came from the overlap. The ranking reversed between paired replay and measured generation.
 ### Counterevidence
 These comparisons change batching and execution order together. The mechanism is unresolved. Fixed-outcome replay isolates allocation for a single sample, while fresh policy runs measure actual GPU work. Neither establishes a general ranking.
+
+## Direct confidence can identify a small group to answer cheaply
+### Evidence
+On the 63 highest-margin items, direct got 37 correct versus 38 with #9 thinking. With 192 escalations in #13 replay, margin retained 139 of 140 net correct compared to always thinking. RouteLLM and random totals were 133 and 131. #15 measured 21.58% less GPU energy per question than #9 at batch 64.
+### Counterevidence
+At 128 escalations, margin trailed both controls in replay and led in fresh runs. The #15 accuracy increase came from changed generations among the 192 thought-through items. Its physical follow-up was chosen after replay. No independent confirmation or batch-1 confidence threshold exists.
