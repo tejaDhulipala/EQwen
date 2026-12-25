@@ -7,6 +7,7 @@ Prioritize improvements that transfer from batch 64 to batch 1. Favor reducing w
 Maximize accuracy per joule (APJ) of a system built around Qwen 3.5 9B while keeping accuracy at or above 54% on SuperGPQA. You may combine existing techniques or develop new ones.
 
 First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with thinking on and off (reported thinking baseline: 58.2). The method to beat is the most efficient plain setting that reaches 54%.
+Use seeded random sampling for both plain baselines and matched methods. Retain greedy measurements as diagnostics.
 
 # Time Contraints
 Keep in mind that you have until 12/25/26 @ 7:00 AM Hawaii Time to acheive results. Keep this in mind when deciding how training/evaluation runs should be.

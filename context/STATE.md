@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 02:00 UTC
+Last updated: 2026-12-25 02:01 UTC
 
 ## Threshold and baseline
 54% SuperGPQA. 9B off screen 32.03%, 7.946 J/q (#1), on 5.08%, 1979.883 J/q (#2) compromised by truncation and parsing. Reserve 1000 final questions, seed 20261225.
@@ -15,7 +15,7 @@ None
 
 ## Running now
 L40S rfpbceuuhb3rfk PID 5210 running 9B batch 64 full smoke off and on a21e380 since 01:54:52 UTC. WSL source .work/remote then remote "tail -c 350 smoke64.log". Outputs 9B-b64-smoke-*.json.
-Batch 16 diagnostic finished. 8 of 16 hit 8192 tokens, so inspect batch 64 truncation before scaling up.
+Queued PID 6184 sampleoff.log runs seeded 9B screen-off-8192 after smoke finishes using existing a21e380. Direct smoke passed 64/64 valid with positive NVML delta. Awaiting upload authorization for revised script.
 
 ## Cloud resources
 Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $0.92 spent, $14.08 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
