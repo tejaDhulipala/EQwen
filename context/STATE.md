@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 05:27 UTC
+Last updated: 2026-12-25 05:33 UTC
 
 ## Threshold and baseline
 54% is adjustable, no replacement chosen. Seed 20261225, fixed 256 screen. Working comparison excludes question 149 post hoc. #6 thinking 122/255 (47.84%), full 123/256 (48.05%) at 5905.412 J/question. No separate subset NVML. #5 off 78/255 (30.59%) at estimated 7.56 J/question, full 79/256 (30.86%) at 18.148 J/question. Both fa0c07e, L40S e85dc6a1, batch 64, 32768 output cap.
