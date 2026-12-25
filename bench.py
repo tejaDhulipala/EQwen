@@ -62,7 +62,7 @@ def main(model, batch, *jobs):
         for r,res in zip(rows,results,strict=True):
             o=res.outputs[0]
             text=o.text.removesuffix("<|im_end|>").removesuffix("<|endoftext|>")
-            output.append(dict(uuid=r["uuid"],answer=parse(text,thinking), tokens=len(o.token_ids),
+            output.append(dict(uuid=r["uuid"],answer=parse(text,thinking,r["options"]), tokens=len(o.token_ids),
                                end=o.finish_reason, text=text, prompt_len=len(res.prompt_token_ids),
                                think_end=o.token_ids.index(tok.convert_tokens_to_ids("</think>"))
                                if "</think>" in text and tok.convert_tokens_to_ids("</think>") in o.token_ids else None))

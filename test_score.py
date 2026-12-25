@@ -51,7 +51,7 @@ class ParseTests(unittest.TestCase):
             "K",
             "A or B",
             "A\nB",
-            "The correct option is A.",
+            "The correct option is A or B.",
             "Answer: A/B",
             "Answer: A or B",
             "Answer: A\nFinal Answer: B",
@@ -65,6 +65,12 @@ class ParseTests(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertIsNone(parse(text, False))
+
+    def test_explicit(self):
+        for s in ("The correct option is A.", "Therefore, the correct answer is **A**.", "A.", "A. Mercury"):
+            self.assertEqual(parse("</think>"+s, True, ["Mercury","Venus"]), "A")
+        for s in ("A. Venus", "Answer: B"+chr(10)+"A. Mercury", "The correct option is A."+chr(10)+"B"):
+            self.assertIsNone(parse(s, False, ["Mercury","Venus"]))
 
     def test_repeated_identical_choices_are_unambiguous(self):
         self.assertEqual(parse("Answer: D\n**Final Answer:** D", False), "D")

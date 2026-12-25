@@ -34,7 +34,7 @@ def _choice(text: str) -> tuple[str | None, bool]:
     return (match[1].upper(), True) if match else (None, False)
 
 
-def parse(text: str, thinking: bool) -> str | None:
+def parse(text: str, thinking: bool, options=None) -> str | None:
     """Return an unambiguous choice from A to J, or None.
 
     Accept a final standalone choice after prose if no other explicit
@@ -51,7 +51,19 @@ def parse(text: str, thinking: bool) -> str | None:
 
     choices = set()
     final = None
-    for line in lines:
+    for index, line in enumerate(lines):
+        if options and index == len(lines)-1:
+            echo = re.fullmatch(r"([A-J])[.] +(.+)", line)
+            if echo:
+                i = ord(echo[1])-65
+                if i >= len(options) or echo[2].strip() != options[i].strip():
+                    return None
+                line = echo[1]
+        explicit = re.fullmatch(
+            r"(?i:(?:therefore, +)?(?:the +)?(?:most likely +)?correct (?:option|answer) is) +(.+)", line)
+        if explicit:
+            line = "Answer: " + explicit[1]
+        line = line.removesuffix(".")
         line = re.sub(r"^(?:#{1,6}|>)\s+", "", line)
         line = _unwrap(line, _MARKDOWN_WRAPPERS)
         label, colon, value = line.partition(":")
