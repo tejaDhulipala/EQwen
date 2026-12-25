@@ -24,6 +24,9 @@ Before coding an implementation or running an experiment, research the relevant 
 - Report accuracy and joules per question with every result, not just their ratio.
 - Energy is GPU board energy from NVML, including idle draw during the run, with no idle subtraction. Use vLLM or Ollama with the same GPU, batch size and settings for every baseline and method. APJ = accuracy / mean joules per question.
 
+# Research priority
+Before the compute budget runs out, prioritize producing at least one substantive, project-worthy result beyond plain baselines, such as a routing or escalation study. Include honest negative results, matched controls and limitations. Keep this priority for future sessions.
+
 # What's Allowed
 - Test-time methods: prompting, thinking budgets, sampling, voting, early stopping, caching.
 - Small trained parts: routers, verifiers, exit heads and adapter layers, trained only on non-SuperGPQA data.
