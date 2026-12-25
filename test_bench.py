@@ -98,6 +98,22 @@ class TestAnswer(unittest.TestCase):
                          [12,40,999]+self.tok.encode("\n\nAnswer: B"))
         self.assertEqual(answer_format(self.tok,2,False),([],["A","B"],[65,66]))
 
+    def test_mixed_choice_counts_preserve_order(self):
+        self.rows = [dict(uuid=str(i), question="test", options=["x"]*n)
+                     for i,n in enumerate([10,4,9])]
+        answers = [result([ord(c)]) for c in "JDI"]
+        for mode in ("on", "off"):
+            trace = [[result([999],"stop") for _ in self.rows]] if mode=="on" else []
+            self.llm.generate.side_effect = trace + [answers]
+            rows = constrained_run(self.llm,self.tok,dict,self.rows,mode,1)
+            params = self.llm.generate.call_args.args[1]
+            self.assertEqual([len(p["allowed_token_ids"]) for p in params],[10,4,9])
+            self.assertEqual([p["structured_outputs"].choice[-1] for p in params],list("JDI"))
+            self.assertEqual([row["answer"] for row in rows],list("JDI"))
+        self.llm.generate.side_effect = [[result([ord(c)]) for c in "JEI"]]
+        with self.assertRaisesRegex(ValueError,"Expected one valid"):
+            self.run_case()
+
     def test_reject_invalid(self):
         for ids in ([],[67],[65,66]):
             self.llm.generate.return_value = [result(ids)]

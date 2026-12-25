@@ -92,10 +92,8 @@ def structured_choice(choices):
 def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
     if mode not in {"on", "off"} or limit < 1 or (mode == "off" and limit != 1):
         raise ValueError("Use off-1 or on-N with a positive reasoning budget")
-    counts = {len(r["options"]) for r in rows}
-    if len(counts) != 1:
-        raise ValueError("Mixed option counts require per-request allowlists")
-    cue, choices, allowed = answer_format(tok, counts.pop(), mode=="on")
+    counts = [len(r["options"]) for r in rows]
+    formats = {n: answer_format(tok, n, mode=="on") for n in set(counts)}
     inputs = [tok.apply_chat_template([dict(role="user", content=prompt(r, mode))],
               enable_thinking=mode=="on", tokenize=False, add_generation_prompt=True) for r in rows]
     lengths = [0] * len(rows)
@@ -114,18 +112,25 @@ def constrained_run(llm, tok, sampling, rows, mode, limit, capture=None):
             out = res.outputs[0]
             lengths[i] = len(out.token_ids)
             ids, endings[i] = close_reasoning(out, close, tok.eos_token_id)
+            cue = formats[counts[i]][0]
             inputs.append(dict(prompt_token_ids=list(res.prompt_token_ids)+ids+cue))
 
     # A space alone could be a valid grammar prefix. Only allow complete choices.
-    params = sampling(temperature=0.0, presence_penalty=0.0, frequency_penalty=0.0,
-                      repetition_penalty=1.0, max_tokens=1, allowed_token_ids=allowed,
-                      structured_outputs=structured_choice(choices))
+    def choice_params(count):
+        _, choices, allowed = formats[count]
+        return sampling(temperature=0.0, presence_penalty=0.0, frequency_penalty=0.0,
+                        repetition_penalty=1.0, max_tokens=1, allowed_token_ids=allowed,
+                        structured_outputs=structured_choice(choices))
+
+    params = (choice_params(counts[0]) if len(formats) == 1 else
+              [choice_params(count) for count in counts])
     results = llm.generate(inputs, params, use_tqdm=True)
     if capture:
         capture("answer", rows, (res.outputs[0] for res in results))
     output = []
     for i, (r, res) in enumerate(zip(rows, results, strict=True)):
         ids = list(res.outputs[0].token_ids)
+        allowed = formats[counts[i]][2]
         if len(ids) != 1 or ids[0] not in allowed:
             raise ValueError("Expected one valid option token")
         output.append(dict(uuid=r["uuid"], answer=tok.decode(ids).strip(), tokens=lengths[i]+1,

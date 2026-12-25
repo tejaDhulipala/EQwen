@@ -47,3 +47,19 @@ One development screen. The result cannot establish performance under constraine
 An offline audit of the 53 normally stopped responses rejected in experiment 2 found more than one character after trimming the final answer in all 53. The later parser extracted a choice for all 53 without consulting the answer key. This checks extraction only and does not replace the logged score.
 ### Counterevidence
 Experiment 6 already used the revised parser. Its 24 rejected normal replies are unavailable, so the earlier recovery rate cannot be applied to them.
+
+## Subject and difficulty are strongly associated on the development screen
+### Evidence
+Using the frozen seed 20261225, join screen UUIDs to the original [SuperGPQA metadata](https://huggingface.co/datasets/m-a-p/SuperGPQA). Exclude the previously specified one-based item 149 for the working comparison. No holdout analysis.
+
+| Development items | Easy | Middle | Hard | Total |
+|---|---:|---:|---:|---:|
+| Science and engineering | 36 | 64 | 75 | 175 |
+| Other disciplines | 32 | 44 | 4 | 80 |
+| Working screen | 68 | 108 | 79 | 255 |
+| Original screen | 68 | 108 | 80 | 256 |
+
+The working screen has 226 ten-option questions and 29 with fewer choices. Counts by number of options are 4 (4), 5 (3), 6 (2), 8 (9), 9 (11), 10 (226). A single shared ten-letter mask would allow invalid options.
+
+### Counterevidence
+These are dataset labels. They do not establish whether more reasoning helps Qwen. In experiments 5 and 6 the one-draw hindsight union was (51 + 71 + 27)/255 = 58.43%. This is diagnostic only. The 49 failed thinking outputs and one sample per mode make this unreliable as a forecast. The joint outcomes with the corrected decoder are unknown.
