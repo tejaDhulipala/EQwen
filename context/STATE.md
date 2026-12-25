@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 05:03 UTC
+Last updated: 2026-12-25 05:14 UTC
 
 ## Threshold and baseline
 54% is adjustable, no replacement chosen. Seed 20261225, fixed 256 screen. Working comparison excludes question 149 post hoc. #6 thinking 122/255 (47.84%), full 123/256 (48.05%) at 5905.412 J/question. No separate subset NVML. #5 off 78/255 (30.59%) at estimated 7.56 J/question, full 79/256 (30.86%) at 18.148 J/question. Both fa0c07e, L40S e85dc6a1, batch 64, 32768 output cap.
@@ -17,7 +17,7 @@ No verified APJ improvement. Thinking lost 25 responses to the cap and another 2
 None
 
 ## Cloud resources
-Secure L40S rfpbceuuhb3rfk stopped at 05:02 UTC, launched 01:10:35. Estimated 3.86 hours at .101/h including storage, .25 spent of 5. Approximately 0.75 remains. Stop verified, local backup timer cancelled. No persistent volume. Verify state and billing before any new job.
+Secure L40S rfpbceuuhb3rfk stopped at 05:02 UTC, launched 01:10:35. Estimated 3.86 hours at USD 1.101/h including storage, USD 4.25 spent of USD 15. Approximately USD 10.75 remains. Stop reverified. No persistent volume. Local files include only aggregate summaries for the 32K runs.
 
 ## Next steps
 The requested historical plain thinking baseline is complete. Future matched SuperGPQA work requires one constrained final letter in every mode. Use b1cbbc6 or later, off-1 and on-N. Unit-tested only. Research and full GPU smokes required. Use screen255 for matched development exclusions. Keep the final 1000 untouched until frozen.
