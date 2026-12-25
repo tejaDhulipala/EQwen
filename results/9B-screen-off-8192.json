@@ -1,0 +1,15 @@
+{
+  "job": "screen-off-8192",
+  "model": "9B",
+  "n": 256,
+  "accuracy": 0.3203125,
+  "jq": 7.9457265625,
+  "apj": 0.040312550083427316,
+  "seconds": 5.955749799031764,
+  "gpu": "GPU-e85dc6a1-e064-21fd-7f99-b9cd6524e4ab",
+  "start_mj": 304394149033,
+  "end_mj": 304396183139,
+  "invalid": 0,
+  "truncated": 0,
+  "mean_tokens": 2.0
+}
