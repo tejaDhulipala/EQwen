@@ -85,6 +85,13 @@ fa0c07e, 9B 100%, 4B 0%, fixed screen seed 20261225, batch 64, vLLM 0.19.1 BF16,
 ### Reasoning for choices
 Match the longer thinking baseline and updated parser. Prompt requests one letter. The full measured run includes all 256 responses.
 ### Results
-79/256 (30.86%), 18.148 J/question, 0.017005 APJ in 14.89 seconds. All answers valid, none truncated. 255 replies took two tokens, one took 394. Ordered IDs, count, correct total and scoring code hash verified. See results/9B-b64-screen-off-32768.json.
+| Sample | Correct | Accuracy | Mean output tokens | J/question | APJ | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| Full run (primary) | 79/256 | 30.86% | 3.53 | 18.148 | 0.017005 | 14.89 |
+| Excluding question 149 (post hoc) | 78/255 | 30.59% | 2.00 | ≈7.56 | ≈0.0405 | ≈5.91 |
+
+Question 149 was correct and used 394 tokens. All other replies used two tokens. Neither sample had invalid or truncated replies. Ordered IDs, counts, correctness and the scoring code hash were verified. See results/9B-b64-screen-off-32768.json for the measured full run.
+
+**Estimates (≈)** use the matched 32K direct smoke batch as a proxy. The vLLM progress log jumped from 222 to 256 completions, so the time at 255 cannot be recovered as in experiment 4. All 64 smoke replies used two tokens. Assuming identical per-question costs gives 483.682/64 ≈ 7.56 J/question, 1.48451 × 255/64 ≈ 5.91 seconds and (78/255)/(483.682/64) ≈ 0.0405 APJ. Prompt lengths and scheduling can differ. Accuracy and token counts are exact for the subset. NVML measured only the full screen and smoke batch separately.
 ### Analysis of Results
 Accuracy agrees with experiment 4. The long reply was shorter, so energy is sensitive to a single outcome even with seeds fixed. Differences in timing, context and engine configuration prevent attributing the energy change to the output limit.
