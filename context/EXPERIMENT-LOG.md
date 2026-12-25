@@ -42,3 +42,22 @@ Measure the second plain baseline under matched greedy decoding before selecting
 13/256 (5.08%), 1979.883 J/question, 0.00002565 APJ, 1485.72 seconds. Mean 6983.6 tokens. 169 length stops, 161 without a closing thinking tag. 53 of 87 normal stops failed strict parsing.
 ### Analysis of Results
 This configuration failed. Some traces loop and some normally stopped replies contain explanatory prose before a final standalone letter rejected by the original parser. Preserve this score, improve the parser consistently and check decoding and runtime before drawing conclusions. No qualifying baseline.
+
+## Experiment 3: Local inference batch timing
+### Experiment
+b4105d3, timing.py, L40S e85dc6a1, 9B 100%, 4B 0%. Fixed groups of 64 through 1 in descending order within a single vLLM engine. Greedy direct answers on all 256 screen items. Separately force exactly 96 thinking tokens on each of the first 64 screen prompts for throughput only. Endpoints in results/timing.jsonl.
+### Reasoning for choices
+Estimate how smaller batches affect research time for a local deployment. Fixed prefixes hold decode work constant even if reasoning loops.
+### Results
+|Batch|Direct accuracy|Direct J/q|Direct s|Prefix J/q|Prefix s|Time vs 64|
+|---|---|---|---|---|---|---|
+|64|32.03%|8.16|6.06|25.67|5.02|1.00|
+|32|32.03%|8.34|6.16|36.96|7.38|1.47|
+|16|32.03%|8.65|6.45|56.26|11.77|2.35|
+|8|31.64%|9.36|7.31|96.98|21.03|4.19|
+|4|32.03%|11.32|9.45|180.35|40.09|7.99|
+|1|32.03%|29.28|24.92|706.19|141.86|28.27|
+
+Prefixes have no answer, accuracy or APJ. All direct results fall below threshold.
+### Analysis of Results
+At 2,000 tokens per question, estimated 1,000-question times are 27, 40, 64, 114, 218 and 770 minutes respectively. These single-pass projections include prompt processing in the measured rate and omit startup. Long-context costs and early stops may change them. See issue #1 for the decision. Batch-1 savings must be measured separately on matched runs.

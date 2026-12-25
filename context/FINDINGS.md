@@ -17,4 +17,9 @@ The model configs from experiments 3, 6, 9 were tested on the Kaggle private dat
 None.
 
 # Findings
-Put findings here. 
+
+## Smaller batches disproportionately slow reasoning on the L40S
+### Evidence
+Experiment 3 held generated token counts fixed. Batch 1 took 28.27 times as long as 64 for short reasoning prefixes and 4.11 times as long for direct answers. Energy per question increased monotonically as batch size fell in both workloads.
+### Counterevidence
+Only one run per setting. Full-length sampled reasoning, different cards and other inference runtimes remain untested.
