@@ -71,8 +71,10 @@ Measure direct responses with reproducible sampling under the shared model-card 
 | Sample | Correct | Accuracy | Mean output tokens | J/question | APJ | Seconds |
 |---|---:|---:|---:|---:|---:|---:|
 | Full run (primary) | 79/256 | 30.86% | 4.79 | 27.706 | 0.011138 | 22.36 |
-| Excluding question 149 (post hoc) | 78/255 | 30.59% | 2.00 | — | — | — |
+| Excluding question 149 (post hoc) | 78/255 | 30.59% | 2.00 | ≈7.90 | ≈0.0387 | ≈6.03 |
 
-Question 149 was correct and used 715 tokens. Each other reply used two tokens. Neither sample had invalid or truncated replies. The evaluator measured GPU energy and elapsed time only for the full run, so the subset has no separate J/question, APJ or timing measurement. See results/9B-b64-screen-off-8192.json.
+Question 149 was correct and used 715 tokens. Each other reply used two tokens. Neither sample had invalid or truncated replies. See results/9B-b64-screen-off-8192.json for the measured full run.
+
+**Estimates (≈)** remove the time after the last short answer finished. In sampleoff.log, vLLM reported cumulative output rates of 87.63 tokens/s at 255 completions and 55.29 at 256. Retaining overhead gives 22.3636 − (1225/55.29 − 510/87.63) ≈ 6.03 seconds. The matching 9B batch-64 direct smoke run at the 8192 cap used 517.379 J in 1.54765 seconds (334.3 W), with two tokens per reply. Assuming that average power gives ≈7.90 J/question and ≈0.0387 APJ. NVML recorded only full-run endpoints. The estimate includes concurrent work on question 149 and cannot establish the energy of a separate 255-question run.
 ### Analysis of Results
 Below threshold. The single long answer accounted for 58% of generated tokens and its energy is included. Remeasure with the same increased cap as the next thinking baseline. The 8192 thinking smoke had 35 length stops so it did not advance.
