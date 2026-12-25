@@ -95,3 +95,20 @@ Question 149 was correct and used 394 tokens. All other replies used two tokens.
 **Estimates (≈)** use the matched 32K direct smoke batch as a proxy. The vLLM progress log jumped from 222 to 256 completions, so the time at 255 cannot be recovered as in experiment 4. All 64 smoke replies used two tokens. Assuming identical per-question costs gives 483.682/64 ≈ 7.56 J/question, 1.48451 × 255/64 ≈ 5.91 seconds and (78/255)/(483.682/64) ≈ 0.0405 APJ. Prompt lengths and scheduling can differ. Accuracy and token counts are exact for the subset. NVML measured only the full screen and smoke batch separately.
 ### Analysis of Results
 Accuracy agrees with experiment 4. The long reply was shorter, so energy is sensitive to a single outcome even with seeds fixed. Differences in timing, context and engine configuration prevent attributing the energy change to the output limit.
+
+## Experiment 6: Seeded plain 9B thinking baseline at 32K
+### Experiment
+fa0c07ebe625b6fcdecc3020fff5cee4a06276db, 9B 100%, 4B 0%. Same vLLM 0.19.1 BF16 session, prompt, parser, L40S e85dc6a1, batch 64, screen and sampler as experiment 5. Thinking enabled, 32768 output tokens, no intervention at the cap. Engine, sampler and screen seed 20261225. Full-batch smoke completed before launch.
+### Reasoning for choices
+Establish the requested baseline regardless of the provisional threshold. Shorter caps frequently interrupted reasoning. The 32K cap follows general model-card guidance. Alibaba's exact SuperGPQA procedure remains unverified.
+### Results
+| Sample | Correct | Accuracy | J/question | APJ |
+|---|---:|---:|---:|---:|
+| Working comparison excluding question 149 (post hoc) | 122/255 | 47.84% | unavailable | unavailable |
+| Full measured screen | 123/256 | 48.05% | 5905.412 | 0.00008136 |
+
+Question 149 was correct in both modes and used 7536 thinking-mode output tokens. The outlier was identified from direct generation. Its GPU energy cannot be isolated from concurrent requests. The measured run took 4966.83 seconds and averaged 13411.66 output tokens. Results in results/9B-b64-screen-on-32768.json. Local and remote split hashes, ordered IDs, full and subset counts, code hash and NVML delta verified.
+
+On the 255 shared items, both modes were correct on 51, only thinking on 71, only direct on 27, and neither on 106. Of 49 invalid responses counted wrong, 25 reached the cap before closing the thinking block and 24 stopped normally without a parseable choice. There were 84 valid incorrect answers.
+### Analysis of Results
+Thinking gained 17.25 percentage points on the working subset. The full measured run used substantially more energy than direct generation and fell below the provisional target. The measured score includes format failures. The one-token final-answer requirement arrived during this run and applies prospectively to both modes. No local-use claim or holdout evaluation.

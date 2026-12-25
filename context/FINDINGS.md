@@ -35,3 +35,9 @@ Exploratory smoke diagnostic only. This misses paraphrases and does not measure 
 In experiments 4 and 5, question 149 began with the correct letter and continued into an explanation. The other 255 replies used two tokens each. All A-J letters are single tokens for the 9B tokenizer. Re-tokenizing experiment 5 responses found agreement between the first token and scored choice on 256/256.
 ### Counterevidence
 One screen and one seed. Changing the decoder can affect generation. No one-token energy savings have been measured.
+
+## Longer reasoning improves screen accuracy but still loses answers to formatting
+### Evidence
+Experiments 5 and 6 used one seeded vLLM session. Thinking recovered 71 answers missed by direct sampling and lost 27. Of 256 questions, 25 ran out of tokens and 24 additional normally completed replies failed parsing.
+### Counterevidence
+One development screen. The result cannot establish performance under constrained final answers or on the holdout.

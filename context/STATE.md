@@ -5,30 +5,22 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 04:18 UTC
+Last updated: 2026-12-25 05:03 UTC
 
 ## Threshold and baseline
-54% provisional, prioritize measured 9B thinking regardless of accuracy. 9B off screen 32.03%, 7.946 J/q (#1), on 5.08%, 1979.883 J/q (#2) compromised by truncation and parsing. Reserve 1000 final questions, seed 20261225.
+54% is adjustable, no replacement chosen. Seed 20261225, fixed 256 screen. Working comparison excludes question 149 post hoc. #6 thinking 122/255 (47.84%), full 123/256 (48.05%) at 5905.412 J/question. No separate subset NVML. #5 off 78/255 (30.59%) at estimated 7.56 J/question, full 79/256 (30.86%) at 18.148 J/question. Both fa0c07e, L40S e85dc6a1, batch 64, 32768 output cap.
 
 ## Best result so far
-None
+No verified APJ improvement. Thinking lost 25 responses to the cap and another 24 to parsing. No tuned decision on the holdout.
 
 ## Running now
-9B batch 64 seeded smoke a21e380 finished. 35/64 truncated and invalid at 8192, do not scale this thinking cap. L40S rfpbceuuhb3rfk.
-Matched 32K direct #5 includes post hoc sensitivity for question 149. Full run, 30.86% at 18.148 J per question. User approved transfer to this verified pod.
-4B a21e380 smoke at 14336 complete. Direct passed, thinking 22 truncated and 24 invalid of 64. Extend to 32768 before scaling.
-9B at 14336 completed with 20 truncated, 21 invalid. Direct passed.
-PID 16444 running plain 9B batch 64 screen-on-32768 in /workspace/baseline since 03:38 UTC. Code fa0c07e. Monitor baseline/screen.log. Full smoke 35 of 64 correct, 7833.68 J per question, 9 truncated, 10 invalid.
-This in-flight baseline predates the permanent one-token answer instruction. Finish as launched. All new SuperGPQA runs must constrain the final letter, including new matched baselines. New bench.py uses off-1 or on-N and screen255 for paired working set. Unit-tested only, requires fresh GPU smokes. Remote baseline directory remains fa0c07e.
-Use 255 excluding screen question 149 as working reference. For #6 report both subset and full accuracy. No per-item NVML, avoid claiming measured subset energy.
-Cancelled both waiting jobs 9686 and 11700 before launch. No further work queued.
+None
 
 ## Cloud resources
-Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $3.40 spent, $11.60 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
+Secure L40S rfpbceuuhb3rfk stopped at 05:02 UTC, launched 01:10:35. Estimated 3.86 hours at .101/h including storage, .25 spent of 5. Approximately 0.75 remains. Stop verified, local backup timer cancelled. No persistent volume. Verify state and billing before any new job.
 
 ## Next steps
-1. Collect aggregate summary from baseline, verify counts, stop pod promptly. Commit #6 with log and state, push and verify.
-2. Stop pod when done. No new threshold chosen. Keep final 1000 untouched.
+The requested historical plain thinking baseline is complete. Future matched SuperGPQA work requires one constrained final letter in every mode. Use b1cbbc6 or later, off-1 and on-N. Unit-tested only. Research and full GPU smokes required. Use screen255 for matched development exclusions. Keep the final 1000 untouched until frozen.
 
 ## Open problems
-Use source .work/slower then remote or get. Only screen.jsonl uploaded. Commit and bash .work/push after logging. Obtain matched off at same cap for fair comparison if needed. Research before implementation or experiment.
+Historical runs predate the one-token rule. Never compare estimated subset energy as evidence of an improvement. A stopped pod may lose its container and accelerator. Repeat comparisons on one verified GPU. Batch 64 research, batch 1 local. Deadline 17:00 UTC. Local .work/data holds splits. Use bash .work/push after each commit.

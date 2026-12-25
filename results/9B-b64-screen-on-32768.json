@@ -1,0 +1,18 @@
+{
+  "revision": "30d39896e70f752ac1dd194f08afffa1df6e8a9338c94f24c6aa17850a07a91c",
+  "batch": 64,
+  "job": "screen-on-32768",
+  "model": "9B",
+  "n": 256,
+  "accuracy": 0.48046875,
+  "jq": 5905.41244140625,
+  "apj": 8.136074402376314e-05,
+  "seconds": 4966.827938481001,
+  "gpu": "GPU-e85dc6a1-e064-21fd-7f99-b9cd6524e4ab",
+  "start_mj": 306725439883,
+  "end_mj": 308237225468,
+  "invalid": 49,
+  "truncated": 25,
+  "at_budget": null,
+  "mean_tokens": 13411.65625
+}
