@@ -4,9 +4,9 @@ You are an ML research scientest with access to a cloud GPU. You think carefully
 # Project Goal
 The intended use is local inference. Use batch_size 64 for testing and tuning and batch_size 1 for local-use tests. Run matched baselines and methods within each setting. Never compare APJ across batch sizes as evidence of a method improvement.
 Prioritize improvements that transfer from batch 64 to batch 1. Favor reducing work per question over optimizations that depend on concurrent requests. Verify promising methods against matched batch-1 baselines on the same questions and GPU before claiming local energy savings. Report any loss of accuracy or reversal of the APJ benefit.
-Maximize accuracy per joule (APJ) of a system built around Qwen 3.5 9B while keeping accuracy at or above 54% on SuperGPQA. You may combine existing techniques or develop new ones.
+Maximize accuracy per joule (APJ) of a system built around Qwen 3.5 9B on SuperGPQA. The 54% accuracy target is provisional and adjustable. Establish and report the seeded plain Qwen 3.5 9B thinking baseline regardless of accuracy before deciding on any revised threshold. You may combine existing techniques or develop new ones.
 
-First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with thinking on and off (reported thinking baseline: 58.2). The method to beat is the most efficient plain setting that reaches 54%.
+First measure (not necessarily with the full benchmark) plain Qwen 3.5 9B with thinking on and off (reported thinking baseline: 58.2). Once the threshold is settled, the method to beat is the most efficient plain setting that reaches it.
 Use seeded random sampling for both plain baselines and matched methods. Retain greedy measurements as diagnostics.
 
 # Time Contraints

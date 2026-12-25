@@ -33,3 +33,8 @@ Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including
 
 ## Open problems
 Greedy thinking truncated 169/256. Parser fixed in c2249ae. bench.py now uses sampled decoding and a full-batch smoke prerequisite. WSL .work/remote defines remote, put and get. Both models and env are in /workspace. Only screen.jsonl uploaded. Local .work/data holds splits. Use bash .work/push after each commit. Issue 1 resolved.
+1. Inspect 9B-b64-smoke-on-32768.json and direct smoke. Run plain seeded 9B 64 screen-on-32768 using budget_launch.sh (384cd1e). Report all 256 including capped and invalid responses. Research logged in LITERATURE.md. No threshold gate.
+2. Stop pod when done. No new threshold chosen. Keep final 1000 untouched.
+
+## Open problems
+Use source .work/slower then remote or get. Only screen.jsonl uploaded. Commit and bash .work/push after logging. Obtain matched off at same cap for fair comparison if needed. Research before implementation or experiment.
