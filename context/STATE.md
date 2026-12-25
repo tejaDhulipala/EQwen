@@ -5,7 +5,7 @@ A snapshot of where the project is right now, so an agent with no memory can con
 Keep the headings below. Write "None" under an empty one.
 
 # Current State
-Last updated: 2026-12-25 04:11 UTC
+Last updated: 2026-12-25 04:13 UTC
 
 ## Threshold and baseline
 54% provisional, prioritize measured 9B thinking regardless of accuracy. 9B off screen 32.03%, 7.946 J/q (#1), on 5.08%, 1979.883 J/q (#2) compromised by truncation and parsing. Reserve 1000 final questions, seed 20261225.
@@ -22,7 +22,7 @@ PID 16444 running plain 9B batch 64 screen-on-32768 in /workspace/baseline since
 Cancelled both waiting jobs 9686 and 11700 before launch. No further work queued.
 
 ## Cloud resources
-Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $3.32 spent, $11.68 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
+Secure L40S rfpbceuuhb3rfk $1.09 per hour since 01:10:35 UTC. $1.101/h including storage. Estimated $3.35 spent, $11.65 left. Starting account balance $18.85747. Local tmux eqwen_limit stops at 14:25 UTC.
 
 ## Next steps
 1. Collect aggregate summary from baseline, verify counts, stop pod promptly. Commit #6 with log and state, push and verify.

@@ -29,3 +29,9 @@ Only one run per setting. Full-length sampled reasoning, different cards and oth
 On the first 64 screen questions, all 35 sampled 9B length stops lacked a closing thinking tag. In the last 600 whitespace-delimited words, at most 3.21% of sliding eight-word windows repeated a previous window in that suffix. In experiment 2 on the same 64 questions, 9 of 41 greedy length stops exceeded 25% repeats.
 ### Counterevidence
 Exploratory smoke diagnostic only. This misses paraphrases and does not measure reasoning quality. Sampling and penalties changed together.
+
+## A direct answer can precede hundreds of extra tokens
+### Evidence
+In experiments 4 and 5, question 149 began with the correct letter and continued into an explanation. The other 255 replies used two tokens each. All A-J letters are single tokens for the 9B tokenizer. Re-tokenizing experiment 5 responses found agreement between the first token and scored choice on 256/256.
+### Counterevidence
+One screen and one seed. Changing the decoder can affect generation. No one-token energy savings have been measured.
