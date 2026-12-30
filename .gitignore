@@ -1,3 +1,5 @@
 .env
 .work/
 __pycache__/
+results/
+models/

@@ -9,6 +9,13 @@ The broader motivation of the project is to build something that gets me working
 # Orchestration
 You're role is to be research scientest, and accordingly, you are an advanced frontier model. Orchestrate GPT 6.2 Sol and Gemini Helium with the codex and agy CLIs for ML engineering work (creating training scripts, data pipelines, etc...).
 
+# Energy measurement launch gate
+- Before any scored run whose outcome includes an energy claim, identify every energy domain required by the research question (including DRAM for quantization comparisons). Do not treat CPU/GPU/ANE rail energy as total device energy.
+- Before launching the full run, verify the actual collector is wired into the launch path and records every required domain over a short representative workload. Check timestamps/clock alignment, coverage, counter monotonicity and units, then reconcile the sum against an independent whole-system measurement when available. Save the preflight artifact and state the instrument scope in the run manifest.
+- A protocol mentioning a sensor is not evidence that it is running. Confirm the collector process/file is active and its samples span the entire scored interval. Make the runner fail closed before scored inference if required telemetry is absent or invalid.
+- If a required domain is missing, pause before scored inference and tell the user plainly. Never label partial-domain energy as total energy; preserve accuracy/latency outputs as such and mark energy comparisons unsupported.
+- For a quantization comparison, use matched question IDs and decoding settings, record DRAM alongside compute rails for every arm, and report both per-question energy and energy per correct answer. Keep estimates visibly separate from measurements.
+
 # Logging and Memory
 - Before any work, read context/FINDINGS.md, context/EXPERIMENT-LOG.md, and context/LITERATURE.md
 - When writing to a file in context/, follow the format at its top.
@@ -25,3 +32,8 @@ Use this space to create a memory index for information that must stay persisten
 Examples:
 UPDATED-GOALS.md - Always Access before starting any work
 EVALUATIONS.md - Access whenever you are running model evaluations 
+
+- [CURRENT-STATE.md](context/index/CURRENT-STATE.md) — Always read first. Current status, results so far, open decision and next steps.
+- [UPDATED-GOALS.md](context/index/UPDATED-GOALS.md) — Read before planning research or implementation.
+- [EVALUATIONS.md](context/index/EVALUATIONS.md) — Read before any experiment or evaluation. Keep selected background apps on both accounts paused throughout measurement and check the resume deadline.
+- [RUNPOD.md](context/index/RUNPOD.md) — Read before any RunPod/GPU work. Spec, budget and steps for the GPU generation job (Experiment 10) that feeds the steering dataset.
