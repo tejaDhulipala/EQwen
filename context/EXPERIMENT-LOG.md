@@ -255,3 +255,23 @@ Restarts, all in the same folder. Finished questions are kept and skipped on res
 Running.
 ### Analysis of Results
 Pending.
+
+## Experiment 10: GPU (vLLM, BF16) generation of steering data, 1,000 questions
+### Experiment
+Running since 2026-12-30 23:23 UTC (1:23 pm Honolulu) on a RunPod community RTX 3090 ($0.22/hr), pod `mraknuio6qsysz`. Commit 02769f7. Code: [experiments/runpod_gen](../experiments/runpod_gen/) (gen.py on the pod; watch.sh, grade_extract.py and rent.sh on the laptop). Output on the laptop: results/runpod_gen/exp10-podA/ (raw/ parts copied from the pod, graded/ per part: grades.jsonl, resid_final.npy, resid_prompt.npy, index.json).
+- Data: [questions.jsonl](../experiments/runpod_gen/questions.jsonl) (sha256 f011cd06…), MATH train Levels 2-4 in the Experiment 9 rotation order, questions n = 0-999, prompt_ids fed directly.
+- Model: Qwen/Qwen3-0.6B BF16, revision c1899de289a04d12100db370d81485cdf75e47ca, vLLM 0.36.0, torch 2.14.0+cu130.
+- Sampling: 8 answers per question, each its own request; temperature 0.6, top-p 0.95, top-k 20, min-p 0, no penalties; reasoning seed n*8+i+1, answer seed +10,000,000. Phase 1 stops at </think> (151668), EOS or the 32,768-token context; phase 2 continues from prompt + reasoning + </think> with at most 2,048 answer tokens (Mac answer cap), stopping at EOS.
+- Scheduling: 12 questions in flight, at most 40 running sequences (max_num_seqs), prefix caching, max_model_len 32,768, gpu_memory_utilization 0.92 (KV cache 179,712 tokens).
+- Laptop: grading with the project grader (report._grade, as in Experiments 3, 4 and 9); BF16 residual streams by teacher-forced transformers forward on the laptop RTX A500, correct answers only, same 29-point layout as Experiment 9 (embedding + 28 block outputs, before the final norm) at the final reasoning token and the last prompt token.
+- Limits set by the user: $2.00 total RunPod spend (balance 4.4804 at start; watcher terminates at spend >= $1.97), 10 hours (watcher deadline 2026-12-31 08:10 UTC), target 1,000 questions. Pod self-stop backstop at 07:15 UTC.
+### Reasoning for choices
+The Mac collects about 30 questions an hour (Experiment 9). Decoding a 0.6B model with long reasoning is limited by reading the KV cache (114,688 bytes per token), so throughput per dollar scales with memory bandwidth per dollar. The RTX A5000 and 3090 rank best on RunPod; the 3090 was the cheapest available. 1,000 questions give about 1,000 within-question short/long pairs and a pool of several thousand correct answers from which the pooled 1,000 shortest and 1,000 longest (Zhao et al. Section 4.2) are true extremes rather than a median split.
+Two-phase generation applies the Mac's 2,048-token answer cap during generation, so runaway answers after </think> cost nothing extra and the data match Experiment 9's limits.
+### Results
+Running. Problems so far, all reported to the user:
+- First pod, an RTX 5090 (`9acao1823hncy1`, $0.69/hr), had a broken GPU: CUDA failed even with the image's own PyTorch. Terminated after about 10 minutes, $0.11. An RTX A4500 also failed a CUDA check and was removed within a minute. rent.sh now checks CUDA before any setup.
+- The first 3090 run (22:49-23:21 UTC) used max_num_seqs 512 and 64 questions in flight. With room for about 180k KV tokens, vLLM kept preempting and recomputing sequences: GPU compute 100% but memory bandwidth 47%, and no question finished in 32 minutes. All of that work was discarded (about $0.12). Restarted at 23:23 with at most 40 running sequences: memory bandwidth 79%, about 1,100 tokens/s, first questions within 4 minutes.
+- First part (5 questions): all 40 answers closed </think> naturally and ended at EOS; 35/40 correct (24 exact, 11 symbolic); mean 17,655 tokens per question; residual arrays (35, 29, 1024) float32, all finite.
+### Analysis of Results
+Pending.
