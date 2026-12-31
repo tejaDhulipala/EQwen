@@ -4,6 +4,8 @@ Read before building, loading or comparing steering directions (Zhao et al. 2025
 
 ## Pools
 
+**The intended steering residuals are 8-bit (the Mac's MLX weights).** Experiment 10's GPU answers were generated in BF16 because vLLM cannot load the MLX 8-bit model. The plan (RUNPOD.md) is to re-extract their residuals on the Mac with a teacher-forced 8-bit forward (steer.py `Wrap`). As of 2026-12-31 that is **not done yet**. The BF16 residuals below were an extra step by the laptop session; use them as the BF16 comparison set, not as the primary steering data.
+
 Keep these two pools separate. They differ in weight precision, so a direction from one may not transfer exactly to the other. Measure the difference before steering the 8-bit model with a BF16 direction.
 
 | Pool | Experiment | Generation | Residual extraction | Stored as | Questions |
