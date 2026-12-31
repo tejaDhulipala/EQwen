@@ -31,6 +31,12 @@ finish() {
     runpodctl pod remove "$POD" >> "$OUT/watch.log" 2>&1 && break
     sleep 20
   done
+  # Also terminate every other Experiment 10 pod, so one watcher's cap stops all spending.
+  for other in $(runpodctl pod list 2>/dev/null | python3 -c 'import json,sys
+for p in json.load(sys.stdin):
+    if p.get("name","").startswith("eqwen-exp10"): print(p["id"])' 2>/dev/null); do
+    log "terminating other pod $other"; runpodctl pod remove "$other" >> "$OUT/watch.log" 2>&1
+  done
   runpodctl pod list >> "$OUT/watch.log" 2>&1
   log "POD_TERMINATED"
   extract; wait
@@ -46,6 +52,9 @@ while true; do
   now=$(date +%s)
   sync
   log "spent \$$spent of \$$CAP; $(ls "$OUT"/raw/part-*.jsonl.gz 2>/dev/null | wc -l) parts; pod: $(cat "$OUT/last_gen_line" 2>/dev/null)"
+  # A failed balance read must not skip the cap check: three failures in a row (about 6 minutes) stop the pod.
+  if [ -z "$bal" ]; then fails=$((fails + 1)); log "balance read failed ($fails in a row)"; else fails=0; fi
+  if [ "${fails:-0}" -ge 3 ]; then finish "balance unreadable"; fi
   if [ -n "$bal" ] && python3 -c "import sys; sys.exit(0 if $spent >= $CAP - 0.03 else 1)"; then finish "spend cap"; fi
   if [ "$now" -ge "$DEADLINE" ]; then finish "deadline"; fi
   if [ -f "$OUT/raw/DONE" ]; then finish "job wrote DONE ($(cat "$OUT/raw/DONE"))"; fi

@@ -165,7 +165,9 @@ async def main_async(a):
     assert [q['n'] for q in qs] == list(range(len(qs))), 'questions must be in n order'
     k, m = map(int, a.shard.split('/'))
     done = done_questions(out)
-    todo = [q for q in qs if q['n'] not in done and q['n'] < a.target and q['n'] % m == k]
+    only = set(json.load(open(a.only))) if a.only else None
+    todo = [q for q in qs if q['n'] not in done and q['n'] < a.target and q['n'] % m == k
+            and (only is None or q['n'] in only)]
     if a.order == 'desc':
         todo.reverse()
     log(f'{len(done)} questions already done, {len(todo)} below target {a.target} to do, order {a.order}')
@@ -261,6 +263,7 @@ def main():
     ap.add_argument('--part-size', type=int, default=25)
     ap.add_argument('--flush-s', type=float, default=300)
     ap.add_argument('--shard', default='0/1', help='k/m: only questions with n %% m == k')
+    ap.add_argument('--only', default='', help='JSON list of question numbers to run (others skipped)')
     ap.add_argument('--order', choices=['asc', 'desc'], default='asc')
     ap.add_argument('--fake', action='store_true')
     a = ap.parse_args()
