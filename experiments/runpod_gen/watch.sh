@@ -13,9 +13,9 @@ mkdir -p "$OUT/raw" "$OUT/graded"
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/watch.log"; }
 
 sync() {
-  rsync -a --partial -e "$RSH" --exclude '*.tmp' "root@$HOST:/workspace/exp10/out/" "$OUT/raw/" 2>>"$OUT/watch.err" \
-    || scp -q -P "$PORT" -i "$HOME/.ssh/id_ed25519" "root@$HOST:/workspace/exp10/out/{part-*.jsonl.gz,manifest.json,DONE}" "$OUT/raw/" 2>>"$OUT/watch.err"
-  $SSH 'tail -1 /workspace/exp10/gen.log' > "$OUT/last_gen_line" 2>/dev/null
+  timeout 300 rsync -a --partial -e "$RSH" --exclude '*.tmp' "root@$HOST:/workspace/exp10/out/" "$OUT/raw/" 2>>"$OUT/watch.err" \
+    || timeout 300 scp -q -P "$PORT" -i "$HOME/.ssh/id_ed25519" "root@$HOST:/workspace/exp10/out/{part-*.jsonl.gz,manifest.json,DONE}" "$OUT/raw/" 2>>"$OUT/watch.err"
+  timeout 60 $SSH 'tail -1 /workspace/exp10/gen.log' > "$OUT/last_gen_line" 2>/dev/null
 }
 
 extract() {  # in the background, one at a time, so it never delays copying or the spend checks
@@ -41,7 +41,7 @@ finish() {
 last_extract=0
 while true; do
   CAP=$(cat "$OUT/cap"); DEADLINE=$(cat "$OUT/deadline")
-  bal=$(runpodctl user 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["clientBalance"])' 2>/dev/null)
+  bal=$(timeout 60 runpodctl user 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["clientBalance"])' 2>/dev/null)
   spent=$(python3 -c "print(round($START_BAL - ${bal:-$START_BAL}, 4))")
   now=$(date +%s)
   sync
