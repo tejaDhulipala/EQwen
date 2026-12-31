@@ -12,10 +12,11 @@ SSH="$RSH root@$HOST"
 mkdir -p "$OUT/raw" "$OUT/graded"
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$OUT/watch.log"; }
 
-sync() {
-  timeout 300 rsync -a --partial -e "$RSH" --exclude '*.tmp' "root@$HOST:/workspace/exp10/out/" "$OUT/raw/" 2>>"$OUT/watch.err" \
-    || timeout 300 scp -q -P "$PORT" -i "$HOME/.ssh/id_ed25519" "root@$HOST:/workspace/exp10/out/{part-*.jsonl.gz,manifest.json,DONE}" "$OUT/raw/" 2>>"$OUT/watch.err"
+sync() {  # returns rsync's status, so callers can retry a failed copy
+  timeout 300 rsync -a --partial -e "$RSH" --exclude '*.tmp' "root@$HOST:/workspace/exp10/out/" "$OUT/raw/" 2>>"$OUT/watch.err"
+  local rc=$?
   timeout 60 $SSH 'tail -1 /workspace/exp10/gen.log' > "$OUT/last_gen_line" 2>/dev/null
+  return $rc
 }
 
 extract() {  # in the background, one at a time, so it never delays copying or the spend checks
@@ -24,7 +25,7 @@ extract() {  # in the background, one at a time, so it never delays copying or t
 
 finish() {
   log "finishing: $1"
-  for k in 1 2 3; do sync && break; sleep 10; done
+  for k in 1 2 3 4 5 6 7 8; do sync && { log "final copy ok"; break; }; log "final copy failed ($k)"; sleep 15; done
   n=$(ls "$OUT"/raw/part-*.jsonl.gz 2>/dev/null | wc -l)
   log "local parts: $n; terminating pod $POD"
   for k in 1 2 3 4 5; do
