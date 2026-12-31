@@ -4,7 +4,7 @@ Read before building, loading or comparing steering directions (Zhao et al. 2025
 
 ## Pools
 
-**The intended steering residuals are 8-bit (the Mac's MLX weights).** Experiment 10's GPU answers were generated in BF16 because vLLM cannot load the MLX 8-bit model. The plan (RUNPOD.md) is to re-extract their residuals on the Mac with a teacher-forced 8-bit forward (steer.py `Wrap`). As of 2026-12-31 that is **not done yet**. The BF16 residuals below were an extra step by the laptop session; use them as the BF16 comparison set, not as the primary steering data.
+**Decision (user, 2026-12-31): the BF16 residuals from Experiment 10 are the steering data. Do not re-extract them with 8-bit weights.** The user expects the direction to carry over to the quantized model. Supporting evidence: a one-answer MLX check matched BF16 within 6% with 8-bit weights (steering_vectors/README.md). The within-question vector built from these residuals is steering_vectors/qwen3-0.6b_within_question_long_minus_short.npy. Validate it by steering the 8-bit model and checking length and accuracy.
 
 Keep these two pools separate. They differ in weight precision, so a direction from one may not transfer exactly to the other. Measure the difference before steering the 8-bit model with a BF16 direction.
 
