@@ -17,10 +17,14 @@ except Exception: print("")' 2>/dev/null)
     [ -n "$id" ] && { echo "wait failed for $g, removing $id" >&2; runpodctl pod remove "$id" >/dev/null 2>&1; }
     echo "unavailable: $g" >&2; continue
   fi
-  info=$(runpodctl pod get "$id" 2>/dev/null)
-  ip=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ssh"]["ip"])' 2>/dev/null)
-  port=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ssh"]["port"])' 2>/dev/null)
-  price=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["costPerHr"])' 2>/dev/null)
+  for k in $(seq 1 24); do  # the ssh port can appear a little after the pod reports running
+    info=$(runpodctl pod get "$id" 2>/dev/null)
+    ip=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ssh"]["ip"])' 2>/dev/null)
+    port=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ssh"]["port"])' 2>/dev/null)
+    price=$(echo "$info" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["costPerHr"])' 2>/dev/null)
+    [ -n "$port" ] && [ -n "$ip" ] && break
+    sleep 5
+  done
   ok=$(ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -i ~/.ssh/id_ed25519 -p "$port" root@"$ip" \
        'python3 -c "import torch; x=torch.ones(1024,1024,device=\"cuda\"); print(\"CUDA_OK\", torch.cuda.get_device_name(0), float((x@x).sum()))"; nvidia-smi --query-gpu=name,driver_version --format=csv,noheader' 2>&1)
   echo "check on $g ($id): $(echo "$ok" | tail -3 | tr '\n' ' ')" >&2
