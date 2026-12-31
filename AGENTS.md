@@ -37,3 +37,4 @@ EVALUATIONS.md - Access whenever you are running model evaluations
 - [UPDATED-GOALS.md](context/index/UPDATED-GOALS.md) — Read before planning research or implementation.
 - [EVALUATIONS.md](context/index/EVALUATIONS.md) — Read before any experiment or evaluation. Keep selected background apps on both accounts paused throughout measurement and check the resume deadline.
 - [RUNPOD.md](context/index/RUNPOD.md) — Read before any RunPod/GPU work. Spec, budget and steps for the GPU generation job (Experiment 10) that feeds the steering dataset.
+- [STEERING-DATA.md](context/index/STEERING-DATA.md) — Read before building, loading or comparing steering directions. The two residual pools (GPU BF16 from Experiment 10, Mac 8-bit from Experiment 9): precision, array layout, file locations and totals.
