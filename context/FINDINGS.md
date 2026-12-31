@@ -84,3 +84,15 @@ Experiment 7 shows the per-token saving is real at fixed length. With a length c
 Experiment 8 Part 4: against 4-bit weights on the same 20 questions, 8-bit KV saved 0.6% per token on PDTR and cost 4.7% more on Zeus. CPU energy per question roughly tripled (58 J against about 20 J). Accuracy was 10/20 against 15/20.
 ### Counterevidence
 20 questions only. A fused quantized-attention kernel could change this.
+
+## Long-reasoning decode cost is set by KV-cache reads, so bandwidth per dollar picks the GPU
+### Evidence
+Experiment 10: Qwen3-0.6B BF16 on vLLM, MATH L2-4, 4,500 tokens per answer. Throughput per pod fell from about 930 to 525-700 tokens/s as running contexts grew, with memory bandwidth near 79% once preemption was avoided. With max_num_seqs 512 against a 180k-token cache, vLLM preempted and recomputed: compute 100%, bandwidth 47%, no question finished in 32 minutes. Capping running sequences to what the cache holds (40) fixed it. The Mac shows the same limit (Experiment 9: 150-370 tokens/s at about 120 GB/s).
+### Counterevidence
+Two GPU types, one model and one dataset. Throughput per dollar across GPUs was ranked from specifications, not measured on each.
+
+## Pooled short/long correct answers are confounded with difficulty level
+### Evidence
+Experiment 10: of the 1,000 shortest correct answers, 59% are Level 2 and 13% Level 4; of the 1,000 longest, 22% Level 2 and 44% Level 4 (all correct: 37% L2, 30% L4). 862 of 934 questions have at least 2 correct answers, so within-question pairs are available to remove this.
+### Counterevidence
+MATH train Levels 2-4 only, not the paper's GSM8K.
